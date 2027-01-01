@@ -11,7 +11,6 @@ import { Plus, Eye, MapPin, Calendar, Package } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getCustomerOrders } from '@/services/orderService';
 import { ROUTES } from '@/config/routes';
-import { PlaceOrderDialog } from '@/components/customer/PlaceOrderDialog';
 import { getOrderStatusBadgeKey } from '@/constants/orderStatus';
 
 const ORDERS_PER_PAGE = 10;
@@ -21,7 +20,6 @@ export const OrderHistory = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [placeOrderOpen, setPlaceOrderOpen] = useState(false);
   const [page, setPage] = useState(1);
 
   const { data: result, isLoading } = useQuery({
@@ -42,8 +40,8 @@ export const OrderHistory = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="My Orders" description="Track and manage all your cleaning orders">
-        <Button onClick={() => setPlaceOrderOpen(true)}>
-          <Plus className="w-4 h-4 mr-2" /> Place Order
+        <Button onClick={() => navigate(ROUTES.CUSTOMER_REQUEST_PICKUP)}>
+          <Plus className="w-4 h-4 mr-2" /> Request a pickup
         </Button>
       </PageHeader>
 
@@ -70,8 +68,8 @@ export const OrderHistory = () => {
           <Package className="h-12 w-12 mx-auto mb-3 opacity-30" />
           <p className="text-base font-medium">No orders found</p>
           <p className="text-sm mt-1">Place your first order to get started</p>
-          <Button className="mt-4" onClick={() => setPlaceOrderOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Place Order
+          <Button className="mt-4" onClick={() => navigate(ROUTES.CUSTOMER_REQUEST_PICKUP)}>
+            <Plus className="mr-2 h-4 w-4" /> Request a pickup
           </Button>
         </div>
       ) : (
@@ -129,7 +127,6 @@ export const OrderHistory = () => {
         </div>
       )}
 
-      <PlaceOrderDialog open={placeOrderOpen} onOpenChange={setPlaceOrderOpen} />
     </div>
   );
 };

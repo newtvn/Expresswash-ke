@@ -1,19 +1,22 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { LayoutDashboard, Route, Package, Banknote } from 'lucide-react';
+import { Banknote, Home, PackagePlus, Receipt, Truck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { LayoutHeader } from '@/components/layout/LayoutHeader';
+import { DriverPresenceProvider } from '@/hooks/useDriverPresence';
 import { InstallPrompt } from '@/components/driver/InstallPrompt';
 
 const bottomNavItems = [
-  { name: 'Dashboard', href: '/driver/dashboard', icon: LayoutDashboard },
-  { name: 'Route', href: '/driver/route', icon: Route },
-  { name: 'Orders', href: '/driver/orders', icon: Package },
+  { name: 'Home', href: '/driver/dashboard', icon: Home },
+  { name: 'New', href: '/driver/available', icon: PackagePlus },
+  { name: 'Jobs', href: '/driver/jobs', icon: Truck },
   { name: 'Cash', href: '/driver/cash', icon: Banknote },
+  { name: 'Receipts', href: '/driver/receipts', icon: Receipt },
 ];
 
 const DriverLayout = () => {
   return (
+    <DriverPresenceProvider>
     <div className="flex flex-col min-h-screen bg-background">
       {/* Top Bar */}
       <header className="sticky top-0 z-40 border-b bg-background">
@@ -37,7 +40,7 @@ const DriverLayout = () => {
               end={item.href === '/driver/dashboard'}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center justify-center gap-1 min-w-[4rem] min-h-[3rem] px-3 py-2 text-xs font-medium transition-all duration-200 rounded-lg touch-manipulation [-webkit-tap-highlight-color:transparent] active:scale-95 active:bg-primary/5',
+                  'flex flex-col items-center justify-center gap-1 min-w-[3.5rem] min-h-[3rem] px-2 py-2 text-xs font-medium transition-all duration-200 rounded-lg touch-manipulation [-webkit-tap-highlight-color:transparent] active:scale-95 active:bg-primary/5',
                   isActive
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
@@ -70,6 +73,7 @@ const DriverLayout = () => {
 
       <InstallPrompt />
     </div>
+    </DriverPresenceProvider>
   );
 };
 

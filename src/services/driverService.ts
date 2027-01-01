@@ -1,5 +1,8 @@
 import { supabase } from '@/lib/supabase';
 import { retrySupabaseQuery } from '@/lib/retryUtils';
+import { ORDER_STATUS } from '@/constants/orderStatus';
+import { getDriverAssignedOrders } from '@/services/orderService';
+import type { Order } from '@/types';
 
 // ── Driver types (local to this service) ──────────────────────────────
 
@@ -346,6 +349,83 @@ export const transitionOwnDeliveryStop = async (
   });
 
   return { success: !error && data === true };
+};
+
+// ── Jobs: one list of pickups and deliveries ──────────────────────────
+
+export interface DriverJob {
+  /** The stop on the route. Older orders can lack one, then it is the order id. */
+  id: string;
+  stopId?: string;
+  type: 'pickup' | 'delivery';
+  date: string;
+  order: Order;
+  onTheWay: boolean;
+  position?: { lat: number; lng: number };
+}
+
+export const getDriverJobs = async (driverId: string): Promise<DriverJob[]> => {
+  const [routes, orders] = await Promise.all([getDriverActiveRoutes(driverId), getDriverAssignedOrders(driverId)]);
+  const stops = routes.flatMap((route) => route.stops.map((stop) => ({ ...stop, date: route.date })));
+
+  return orders
+    .flatMap((order): DriverJob[] => {
+      const type = order.status <= ORDER_STATUS.PICKUP_SCHEDULED ? 'pickup' : 'delivery';
+      if (type === 'delivery' && order.status < ORDER_STATUS.READY_FOR_DELIVERY) return [];
+      const stop = stops.find((entry) => entry.orderId === order.id && entry.type === type);
+      return [{
+        id: stop?.id ?? order.id!,
+        stopId: stop?.id,
+        type,
+        date: stop?.date ?? order.pickupDate,
+        order,
+        onTheWay: type === 'delivery' ? order.status === ORDER_STATUS.OUT_FOR_DELIVERY : !!order.driverStartedAt,
+        position: order.pickupLat && order.pickupLng ? { lat: order.pickupLat, lng: order.pickupLng } : undefined,
+      }];
+    })
+    .sort((a, b) => Number(b.onTheWay) - Number(a.onTheWay) || a.date.localeCompare(b.date));
+};
+
+/** "I am on my way": the customer gets a message and can follow on the map. */
+export const startOwnStop = async (stopId: string): Promise<void> => {
+  const { error } = await supabase.rpc('start_own_stop', { p_stop_id: stopId });
+  if (error) throw new Error(error.message);
+};
+
+/** Works only while the driver is online. Going offline removes the location. */
+export const updateMyLocation = async (lat: number, lng: number): Promise<boolean> => {
+  const { data, error } = await supabase.rpc('update_my_location', { p_lat: lat, p_lng: lng });
+  return !error && data === true;
+};
+
+export interface LiveDriver {
+  id: string;
+  name: string;
+  phone: string;
+  zone: string;
+  status: DriverStatus;
+  vehiclePlate: string;
+  position?: { lat: number; lng: number };
+  seenAt?: string;
+  openStops: number;
+  nowOn?: string;
+}
+
+export const getLiveDrivers = async (): Promise<LiveDriver[]> => {
+  const { data, error } = await supabase.rpc('get_live_drivers');
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    id: row.id as string,
+    name: (row.name as string) ?? '',
+    phone: (row.phone as string) ?? '',
+    zone: (row.zone as string) ?? '',
+    status: (row.status as DriverStatus) ?? 'available',
+    vehiclePlate: (row.vehicle_plate as string) ?? '',
+    position: row.lat != null && row.lng != null ? { lat: row.lat as number, lng: row.lng as number } : undefined,
+    seenAt: (row.seen_at as string) ?? undefined,
+    openStops: Number(row.open_stops ?? 0),
+    nowOn: (row.now_on as string) ?? undefined,
+  }));
 };
 
 export const getDriverPerformance = async (

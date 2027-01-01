@@ -169,6 +169,7 @@ export interface ServerPriceItem {
 export interface ServerPriceResult {
   subtotal: number;
   delivery_fee: number;
+  express_surcharge?: number;
   discount: number;
   vat_rate: number;
   vat_amount: number;

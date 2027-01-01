@@ -86,6 +86,8 @@ export interface DriverCashSummary {
   totalCollected: number;
   remitted: number;
   toRemit: number;
+  /** Handed in, but the office has not confirmed it yet. */
+  waiting: number;
 }
 
 export type BillingInvoiceView = 'all' | 'pending' | 'paid' | 'overdue';
@@ -303,11 +305,12 @@ export const getDriverCashSummary = async (driverId: string): Promise<DriverCash
     { maxRetries: 2 },
   );
   const row = Array.isArray(data) ? data[0] : data;
-  if (error || !row) return { totalCollected: 0, remitted: 0, toRemit: 0 };
+  if (error || !row) return { totalCollected: 0, remitted: 0, toRemit: 0, waiting: 0 };
   return {
     totalCollected: Number(row.total_collected) || 0,
     remitted: Number(row.remitted) || 0,
     toRemit: Number(row.to_remit) || 0,
+    waiting: Number(row.waiting) || 0,
   };
 };
 

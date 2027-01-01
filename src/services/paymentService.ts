@@ -105,6 +105,7 @@ export async function initiateSTKPush(request: STKPushRequest): Promise<STKPushR
     return {
       success: true,
       provider: data.provider,
+      paymentId: data.paymentId,
       merchantRequestId: data.merchantRequestId,
       checkoutRequestId: data.checkoutRequestId,
       redirectUrl: data.redirectUrl,
@@ -186,6 +187,20 @@ export async function getPaymentByOrderId(orderId: string): Promise<Payment | nu
   }
 
   return mapDatabaseToPayment(data);
+}
+
+/** One payment by its id, for its own page. */
+export async function getPaymentById(paymentId: string): Promise<Payment | null> {
+  const { data, error } = await supabase.from('payments').select('*').eq('id', paymentId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapDatabaseToPayment(data) : null;
+}
+
+/** What is still owed on an order. Waiting payments do not count. */
+export async function getOrderBalance(orderId: string, total: number): Promise<{ paid: number; due: number }> {
+  const payments = await getOrderPayments(orderId);
+  const paid = payments.filter((payment) => payment.status === 'completed').reduce((sum, payment) => sum + Number(payment.amount), 0);
+  return { paid, due: Math.max(0, Math.round((total - paid) * 100) / 100) };
 }
 
 /**

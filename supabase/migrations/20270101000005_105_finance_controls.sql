@@ -367,7 +367,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     LEFT JOIN (SELECT source_system, event_type, (payload->>'_day')::DATE AS day, COUNT(*) n, SUM(amount) total
                FROM ledger_ingest_events WHERE status = 'posted' GROUP BY 1, 2, 3) g
       ON g.source_system = d.source_system AND g.event_type = d.event_type AND g.day = d.day
-    WHERE d.event_count <> COALESCE(g.n, 0) OR d.total <> COALESCE(g.total, 0)
+    WHERE d.event_count > COALESCE(g.n, 0) OR d.total > COALESCE(g.total, 0)
   ) s (kind, id, business, title, detail, amount, day)
   WHERE sees_all_books() AND (p_business = 'all' OR s.business = p_business)
   ORDER BY s.day

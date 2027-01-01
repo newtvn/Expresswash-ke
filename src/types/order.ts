@@ -40,6 +40,16 @@ export interface Order {
   orderSource?: OrderSource;
   createdAt?: string;
   updatedAt?: string;
+  expressFee?: number;
+  discount?: number;
+  promoCode?: string;
+  serviceType?: string;
+  paymentStatus?: string;
+  pickupLat?: number;
+  pickupLng?: number;
+  driverStartedAt?: string;
+  measuredAt?: string;
+  history?: { status: number; at: string }[];
 }
 
 export interface TrackingResponse {

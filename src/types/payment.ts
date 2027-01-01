@@ -54,6 +54,7 @@ export interface STKPushRequest {
  */
 export interface STKPushResponse {
   success: boolean;
+  paymentId?: string;
   merchantRequestId?: string;
   checkoutRequestId?: string;
   responseCode?: string;

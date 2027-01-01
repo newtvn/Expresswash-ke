@@ -1,17 +1,16 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { PageHeader, StatusBadge, ConfirmDialog } from '@/components/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { ROUTES } from '@/config/routes';
 import { getOrderById, getOrderByUUID, cancelOrder, updateOrderStatus } from '@/services/orderService';
-import { initiateSTKPush, isValidPhoneNumber, formatPhoneNumber, verifyPayment, getPaymentByOrderId } from '@/services/paymentService';
+import { getOrderBalance } from '@/services/paymentService';
 import { ORDER_STAGES } from '@/config/constants';
+import { canCancelOrder } from '@/constants/orderStatus';
 import { Order } from '@/types';
 import { toast } from 'sonner';
 import {
@@ -24,14 +23,12 @@ import {
   Circle,
   Clock,
   CreditCard,
-  Loader2,
-  Smartphone,
+  MapPin,
+  RotateCcw,
+  Star,
   XCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from '@/components/ui/dialog';
 
 const statusToLabel = (status: number): string => {
   if (status === 13) return 'Cancelled';
@@ -62,8 +59,8 @@ const VALID_TRANSITIONS: Record<number, number[]> = {
 
 const getNextStatusLabel = (status: number): string => {
   const labels: Record<number, string> = {
-    2: 'Confirm Quote',
-    3: 'Accept Quote',
+    2: 'Confirm Order',
+    3: 'Mark Driver Assigned',
     4: 'Schedule Pickup',
     5: 'Mark Picked Up',
     6: 'Start Processing',
@@ -107,13 +104,7 @@ export const OrderDetails = () => {
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
 
-  // Payment state
-  const [payDialogOpen, setPayDialogOpen] = useState(false);
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [paymentLoading, setPaymentLoading] = useState(false);
-  const [paymentSent, setPaymentSent] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [paymentComplete, setPaymentComplete] = useState(false);
+  const [balance, setBalance] = useState<{ paid: number; due: number } | null>(null);
   const [advancing, setAdvancing] = useState(false);
 
   useEffect(() => {
@@ -128,15 +119,8 @@ export const OrderDetails = () => {
         if (!cancelled && result) {
           setOrder(result);
           if (result.id) {
-            const payment = await getPaymentByOrderId(result.id);
-            if (!cancelled && payment?.status === 'completed') {
-              setPaymentComplete(true);
-              // If payment was completed but order status wasn't advanced, advance it now
-              if (result.status === 2) {
-                const updated = await updateOrderStatus(result.trackingCode, 3);
-                if (!cancelled && updated.order) setOrder(updated.order);
-              }
-            }
+            const money = await getOrderBalance(result.id, result.total ?? 0);
+            if (!cancelled) setBalance(money);
           }
         }
       } finally {
@@ -164,67 +148,6 @@ export const OrderDetails = () => {
     }
   };
 
-  const handlePayNow = async () => {
-    if (!order) return;
-
-    if (!isValidPhoneNumber(phoneNumber)) {
-      toast.error('Invalid phone number', {
-        description: 'Enter a valid Safaricom number (e.g. 0712345678)',
-      });
-      return;
-    }
-
-    setPaymentLoading(true);
-    const result = await initiateSTKPush({
-      phoneNumber: formatPhoneNumber(phoneNumber),
-      amount: import.meta.env.DEV ? 10 : (order.total ?? 0),
-      accountReference: order.id,
-      transactionDesc: `Payment for ${order.trackingCode}`,
-    });
-    setPaymentLoading(false);
-
-    if (result.success) {
-      if (result.redirectUrl) {
-        toast.success('Redirecting to payment...', {
-          description: result.customerMessage ?? 'Continue to complete payment securely.',
-        });
-        window.location.assign(result.redirectUrl);
-        return;
-      }
-
-      setPaymentSent(true);
-      toast.success('Payment started!', {
-        description: result.customerMessage ?? 'Continue to complete payment.',
-      });
-    } else {
-      toast.error('Payment failed', {
-        description: result.errorMessage,
-      });
-    }
-  };
-
-  const handleVerifyPayment = async () => {
-    if (!order?.id) return;
-    setVerifying(true);
-    const result = await verifyPayment(order.id);
-    setVerifying(false);
-
-    if (result.verified) {
-      toast.success('Payment verified!');
-      setPaymentComplete(true);
-      setPayDialogOpen(false);
-      setPaymentSent(false);
-      // Advance order from "Quote Sent" to "Quote Accepted" after payment
-      if (order.status === 2) {
-        await updateOrderStatus(order.trackingCode, 3);
-      }
-      const updated = await getOrderByUUID(order.id);
-      if (updated) setOrder(updated);
-    } else {
-      toast.info(result.message ?? 'Payment not yet confirmed. Please wait a moment and try again.');
-    }
-  };
-
   const handleAdvanceStatus = async (newStatus: number) => {
     if (!order) return;
     setAdvancing(true);
@@ -235,7 +158,7 @@ export const OrderDetails = () => {
       toast.success(`Order moved to "${statusToLabel(newStatus)}"`);
     } else {
       toast.error('Failed to update status', {
-        description: 'The status transition may not be allowed. Please try again.',
+        description: result.error ?? 'This step is not allowed right now.',
       });
     }
   };
@@ -268,8 +191,10 @@ export const OrderDetails = () => {
   }
 
   const timeline = buildTimeline(order.status);
-  const canCancel = order.status >= 1 && order.status <= 3;
-  const canPay = !isAdminView && !paymentComplete && order.status >= 1 && order.status <= 12 && order.status !== 13 && order.status !== 14;
+  const canCancel = canCancelOrder(order.status);
+  const closed = isCancelledOrRefunded(order.status);
+  const canPay = !isAdminView && !closed && (balance?.due ?? 0) > 0;
+  const onTheRoad = [3, 4, 10, 11].includes(order.status);
 
   return (
     <div className="space-y-6">
@@ -278,6 +203,21 @@ export const OrderDetails = () => {
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to Orders
         </Button>
+        {!isAdminView && onTheRoad && (
+          <Button asChild>
+            <Link to={`/portal/orders/${order.trackingCode}/live`}><MapPin className="mr-2 h-4 w-4" /> Driver on the map</Link>
+          </Button>
+        )}
+        {!isAdminView && order.status === 12 && (
+          <Button asChild>
+            <Link to={`/portal/orders/${order.trackingCode}/review`}><Star className="mr-2 h-4 w-4" /> Review</Link>
+          </Button>
+        )}
+        {!isAdminView && order.status >= 12 && (
+          <Button variant="outline" asChild>
+            <Link to={`/portal/request-pickup/items?repeat=${order.trackingCode}`}><RotateCcw className="mr-2 h-4 w-4" /> Order again</Link>
+          </Button>
+        )}
       </PageHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -347,6 +287,18 @@ export const OrderDetails = () => {
                     <span className="text-muted-foreground">Delivery Fee</span>
                     <span>KES {(order.deliveryFee ?? 0).toLocaleString()}</span>
                   </div>
+                  {(order.expressFee ?? 0) > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Express</span>
+                      <span>KES {order.expressFee!.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {(order.discount ?? 0) > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Discount{order.promoCode ? ` (${order.promoCode})` : ''}</span>
+                      <span>- KES {order.discount!.toLocaleString()}</span>
+                    </div>
+                  )}
                   {(order.vat ?? 0) > 0 && (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">VAT (16%)</span>
@@ -436,46 +388,28 @@ export const OrderDetails = () => {
             </Card>
           )}
 
-          {/* Payment Card */}
-          {canPay && (
-            <Card className="border-primary/20 bg-primary/5">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <CreditCard className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-semibold">Payment</p>
-                      <p className="text-sm text-muted-foreground">
-                        Pay KES {(order.total ?? 0).toLocaleString()} via M-Pesa
-                      </p>
-                    </div>
-                  </div>
-                  <Button onClick={() => setPayDialogOpen(true)} className="gap-2">
-                    <Smartphone className="h-4 w-4" />
-                    Pay Now
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Payment Completed Card */}
-          {!isAdminView && paymentComplete && !isCancelledOrRefunded(order.status) && (
-            <Card className="border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950/30">
-              <CardContent className="pt-6">
+          {/* Payment */}
+          {balance && !closed && (
+            <Card className={balance.due > 0 ? 'border-primary/20 bg-primary/5' : 'border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950/30'}>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/50">
-                    <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
-                  </div>
+                  {balance.due > 0
+                    ? <CreditCard className="h-5 w-5 text-primary" />
+                    : <CheckCircle2 className="h-5 w-5 text-green-600" />}
                   <div>
-                    <p className="font-semibold text-green-800 dark:text-green-200">Payment Received</p>
-                    <p className="text-sm text-green-600 dark:text-green-400">
-                      KES {(order.total ?? 0).toLocaleString()} paid via M-Pesa
+                    <p className="font-semibold">{balance.due > 0 ? `KES ${balance.due.toLocaleString()} to pay` : 'Fully paid'}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {balance.paid > 0
+                        ? `KES ${balance.paid.toLocaleString()} received`
+                        : 'You can pay now or when the driver comes'}
                     </p>
                   </div>
                 </div>
+                {canPay && (
+                  <Button asChild>
+                    <Link to={`/portal/orders/${order.trackingCode}/pay`}>Pay now</Link>
+                  </Button>
+                )}
               </CardContent>
             </Card>
           )}
@@ -631,84 +565,6 @@ export const OrderDetails = () => {
         onConfirm={handleCancel}
         variant="destructive"
       />
-
-      {/* Pay Now Dialog */}
-      <Dialog open={payDialogOpen} onOpenChange={(open) => {
-        setPayDialogOpen(open);
-        if (!open) {
-          setPaymentSent(false);
-        }
-      }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CreditCard className="h-5 w-5" />
-              Pay Securely
-            </DialogTitle>
-            <DialogDescription>
-              Enter your phone number to continue to the secure payment page.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="bg-muted/50 rounded-lg p-3 text-sm space-y-1">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Order</span>
-                <span className="font-medium">{order?.trackingCode}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Amount</span>
-                <span className="font-bold text-base">KES {(order?.total ?? 0).toLocaleString()}</span>
-              </div>
-            </div>
-
-            {!paymentSent ? (
-              <div className="space-y-2">
-                <Label htmlFor="mpesa-phone">Payment Phone Number</Label>
-                <Input
-                  id="mpesa-phone"
-                  type="tel"
-                  placeholder="e.g. 0712345678"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handlePayNow()}
-                />
-              </div>
-            ) : (
-              <div className="text-center space-y-3 py-4">
-                <div className="mx-auto w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
-                  <Smartphone className="h-6 w-6 text-green-600" />
-                </div>
-                <p className="font-medium">Payment started.</p>
-                <p className="text-sm text-muted-foreground">
-                  Complete the payment, then return here to verify the order.
-                </p>
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPayDialogOpen(false)}>
-              Close
-            </Button>
-            {!paymentSent ? (
-              <Button onClick={handlePayNow} disabled={paymentLoading || !phoneNumber.trim()}>
-                {paymentLoading ? (
-                  <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Starting...</>
-                ) : (
-                  <>Continue to Payment</>
-                )}
-              </Button>
-            ) : (
-              <Button onClick={handleVerifyPayment} disabled={verifying}>
-                {verifying ? (
-                  <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Verifying...</>
-                ) : (
-                  <>I've Paid - Verify</>
-                )}
-              </Button>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };

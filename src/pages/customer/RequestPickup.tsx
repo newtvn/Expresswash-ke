@@ -1,56 +1,36 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { cn } from '@/lib/utils';
-import { PageHeader, LocationPickerModal } from '@/components/shared';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
+import { useEffect, useMemo, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Plus,
-  Trash2,
-  Ruler,
-  Truck,
-  Clock,
-  Calculator,
-  MapPin,
-  CheckCircle2,
-  Package,
-  ArrowRight,
-  Loader2,
-  Gift,
+  ArrowLeft, ArrowRight, CreditCard, Loader2, LocateFixed, MapPin, Package, Plus, RotateCcw, Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '@/hooks/useAuth';
-import { useQuery } from '@tanstack/react-query';
-import { ROUTES } from '@/config/routes';
-import { getAddresses, extractZoneFromAddress, type Address } from '@/services/addressService';
-import {
-  createOrder,
-  calculateItemPrice,
-  calculateETA,
-  getDeliveryFee,
-  getExpressSurcharge,
-  EXPRESS_SURCHARGE,
-  PRICING,
-  type CreateOrderPayload,
-  type PickupRequestItem,
-} from '@/services/orderService';
-import { calculateServerPrice } from '@/services/pricingService';
-import { useActiveZones } from '@/hooks/useZones';
+import { PageHeader, LocationPickerModal } from '@/components/shared';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { PromoCodeInput } from '@/components/checkout/PromoCodeInput';
-import { recordPromotionUsage } from '@/services/promotionService';
+import { useAuth } from '@/hooks/useAuth';
+import { GOOGLE_MAPS_KEY } from '@/hooks/useGoogleMaps';
+import { draftFromOrder, isItemComplete, newDraft, newDraftItem, usePickupDraft, type DraftItem } from '@/hooks/usePickupDraft';
+import { useActiveZones } from '@/hooks/useZones';
 import { getLocalDateString, parseQuickBookingSearch } from '@/lib/quickBooking';
+import { cn } from '@/lib/utils';
+import { extractZoneFromAddress, getAddresses } from '@/services/addressService';
+import { calculateETA, calculateItemPrice, createOrder, getCustomerOrders, getOrderById } from '@/services/orderService';
+import { initiateSTKPush, isValidPhoneNumber } from '@/services/paymentService';
+import { calculateServerPrice } from '@/services/pricingService';
+
+const STEPS = [
+  { key: 'items', label: 'Items' },
+  { key: 'collection', label: 'Collection' },
+  { key: 'review', label: 'Review' },
+] as const;
 
 const ITEM_TYPES = [
   { value: 'carpet', label: 'Carpet' },
@@ -63,802 +43,538 @@ const ITEM_TYPES = [
   { value: 'other', label: 'Other' },
 ];
 
+const COMMON_SIZES: Record<string, [string, number, number][]> = {
+  carpet: [['5 x 8 ft', 96, 60], ['6 x 9 ft', 108, 72], ['8 x 10 ft', 120, 96], ['9 x 12 ft', 144, 108]],
+  rug: [['3 x 5 ft', 60, 36], ['4 x 6 ft', 72, 48], ['5 x 8 ft', 96, 60]],
+  mattress: [['4 x 6 ft', 72, 48], ['5 x 6 ft', 72, 60], ['6 x 6 ft', 72, 72]],
+};
 
-interface ItemForm {
-  id: string;
-  name: string;
-  itemType: string;
-  quantity: number;
-  lengthInches: string;
-  widthInches: string;
-}
+const typeLabel = (value: string) => ITEM_TYPES.find((type) => type.value === value)?.label ?? 'Item';
+const money = (value: number) => `KES ${value.toLocaleString()}`;
 
-function newItemForm(itemType = '', name = ''): ItemForm {
-  return {
-    id: crypto.randomUUID(),
-    name,
-    itemType,
-    quantity: 1,
-    lengthInches: '',
-    widthInches: '',
-  };
-}
+const estimate = (items: DraftItem[]) =>
+  items.filter(isItemComplete).reduce(
+    (sum, item) => sum + calculateItemPrice(item.itemType, Number(item.lengthInches), Number(item.widthInches), item.quantity).totalPrice,
+    0,
+  );
 
 export const RequestPickup = () => {
+  const { step } = useParams<{ step: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const quickBooking = useMemo(
-    () => parseQuickBookingSearch(location.search),
-    [location.search],
-  );
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orderCreated, setOrderCreated] = useState<{
-    trackingCode: string;
-    eta: string;
-    total: number;
-  } | null>(null);
+  const queryClient = useQueryClient();
+  const { draft, update, setDraft, clear } = usePickupDraft(user?.id ?? 'guest');
+  const [submitting, setSubmitting] = useState<'now' | 'later' | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
 
-  const loyaltyTier = user?.loyaltyTier;
-
-  // Form state
-  const [serviceType, setServiceType] = useState<'standard' | 'express'>('standard');
-  const [zone, setZone] = useState(quickBooking.zone);
-  const [pickupAddress, setPickupAddress] = useState('');
-  const [pickupLat, setPickupLat] = useState<number | undefined>(undefined);
-  const [pickupLng, setPickupLng] = useState<number | undefined>(undefined);
-  const [mapPickerOpen, setMapPickerOpen] = useState(false);
-  const [pickupDate, setPickupDate] = useState(
-    quickBooking.pickupDate || getLocalDateString(),
-  );
-  const [notes, setNotes] = useState('');
-  const [items, setItems] = useState<ItemForm[]>([
-    newItemForm(quickBooking.service, quickBooking.serviceLabel),
-  ]);
-  const [eta, setEta] = useState<{ label: string; date: string } | null>(null);
-  const [promoCode, setPromoCode] = useState<string | null>(null);
-  const [promotionId, setPromotionId] = useState<string | null>(null);
-
-  // Dynamic zones from DB
-  const { data: activeZones = [] } = useActiveZones();
-
-  // Saved addresses
-  const { data: savedAddresses = [] } = useQuery({
+  const { data: zones = [] } = useActiveZones();
+  const { data: addresses = [] } = useQuery({
     queryKey: ['addresses', user?.id],
     queryFn: () => getAddresses(user!.id),
     enabled: !!user?.id,
   });
+  const { data: lastOrders } = useQuery({
+    queryKey: ['customer', 'orders', user?.id, 'last'],
+    queryFn: () => getCustomerOrders(user!.id, { page: 1, limit: 1 }),
+    enabled: !!user?.id,
+  });
+  const lastOrder = lastOrders?.data[0];
 
-  // Auto-fill from default address on load
+  // What the landing page or "order again" sent along.
   useEffect(() => {
-    if (savedAddresses.length > 0 && !pickupAddress) {
-      const defaultAddr = savedAddresses.find((a: Address) => a.isDefault) ?? savedAddresses[0];
-      if (defaultAddr) {
-        if (quickBooking.zone && defaultAddr.zone !== quickBooking.zone) return;
-        setPickupAddress(defaultAddr.addressLine);
-        setZone((current) => current || defaultAddr.zone);
-        setPickupLat(defaultAddr.latitude);
-        setPickupLng(defaultAddr.longitude);
-      }
-    }
-  }, [savedAddresses]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Reject stale or manipulated quick-booking zones once live zones are available.
-  useEffect(() => {
-    if (
-      quickBooking.zone &&
-      activeZones.length > 0 &&
-      !activeZones.some((activeZone) => activeZone.name === quickBooking.zone)
-    ) {
-      setZone('');
-    }
-  }, [activeZones, quickBooking.zone]);
-
-  // Fetch ETA when the zone or requested pickup date changes
-  useEffect(() => {
-    let cancelled = false;
-
-    if (zone) {
-      calculateETA(zone, pickupDate)
-        .then((result) => {
-          if (!cancelled) setEta(result);
-        })
-        .catch((err) => {
-          if (!cancelled) {
-            setEta(null);
-            toast.error('Unable to calculate delivery time. Please try again.');
-            console.error('ETA calculation failed:', err);
-          }
-        });
+    const params = new URLSearchParams(location.search);
+    const repeat = params.get('repeat');
+    const quick = parseQuickBookingSearch(location.search);
+    if (repeat) {
+      getOrderById(repeat).then((order) => {
+        if (order) setDraft(draftFromOrder(order));
+      });
+    } else if (quick.service || quick.zone || quick.pickupDate) {
+      setDraft((current) => ({
+        ...current,
+        items: quick.service && !current.items.some(isItemComplete) ? [newDraftItem(quick.service)] : current.items,
+        zone: quick.zone || current.zone,
+        pickupDate: quick.pickupDate || current.pickupDate,
+      }));
     } else {
-      setEta(null);
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [zone, pickupDate]);
-
-  const addItem = useCallback(() => setItems(prev => [...prev, newItemForm()]), []);
-
-  const removeItem = useCallback((id: string) => {
-    setItems(prev => prev.length <= 1 ? prev : prev.filter((i) => i.id !== id));
-  }, []);
-
-  const updateItem = useCallback((id: string, field: keyof ItemForm, value: string | number) => {
-    setItems(prev => prev.map((i) => (i.id === id ? { ...i, [field]: value } : i)));
-  }, []);
-
-  // Calculate pricing for each item (memoized to prevent recalculation on every render)
-  const calculatedItems: (ItemForm & {
-    sqInches: number;
-    pricePerSqInch: number;
-    unitPrice: number;
-    totalPrice: number;
-    isValid: boolean;
-  })[] = useMemo(() => items.map((item) => {
-    const l = parseFloat(item.lengthInches) || 0;
-    const w = parseFloat(item.widthInches) || 0;
-    const isValid = l > 0 && w > 0 && item.itemType !== '' && item.name !== '';
-    if (!isValid) {
-      return { ...item, sqInches: 0, pricePerSqInch: 0, unitPrice: 0, totalPrice: 0, isValid };
-    }
-    const calc = calculateItemPrice(item.itemType, l, w, item.quantity);
-    return { ...item, ...calc, isValid };
-  }), [items]);
-
-  // Memoize derived calculations
-  const subtotal = useMemo(
-    () => calculatedItems.reduce((sum, i) => sum + i.totalPrice, 0),
-    [calculatedItems]
-  );
-
-  const deliveryFee = useMemo(() => {
-    if (!zone) return 0;
-    if (loyaltyTier === 'gold' || loyaltyTier === 'platinum') return 0;
-    const matchedZone = activeZones.find((z) => z.name === zone);
-    if (matchedZone) return matchedZone.base_delivery_fee;
-    // Defensive fallback: zone DB is authoritative, but if not loaded yet use hardcoded values
-    console.warn(`Zone "${zone}" not found in DB, using hardcoded delivery fee`);
-    return getDeliveryFee(zone, loyaltyTier);
-  }, [zone, activeZones, loyaltyTier]);
-
-  const expressSurcharge = useMemo(
-    () => getExpressSurcharge(serviceType, loyaltyTier),
-    [serviceType, loyaltyTier]
-  );
-
-  const vatAmount = useMemo(
-    () => Math.round((subtotal + deliveryFee + expressSurcharge) * PRICING.vatRate),
-    [subtotal, deliveryFee, expressSurcharge]
-  );
-
-  const grandTotal = useMemo(
-    () => subtotal + deliveryFee + expressSurcharge + vatAmount,
-    [subtotal, deliveryFee, expressSurcharge, vatAmount]
-  );
-
-  const allValid = useMemo(
-    () => calculatedItems.every((i) => i.isValid) && zone !== '' && pickupAddress !== '',
-    [calculatedItems, zone, pickupAddress]
-  );
-
-  const hasItems = useMemo(
-    () => calculatedItems.some((i) => i.isValid),
-    [calculatedItems]
-  );
-
-  const handleSubmit = useCallback(async () => {
-    if (!user) {
-      toast.error('Please sign in to request a pickup');
       return;
     }
-    if (!allValid || !hasItems) {
-      toast.error('Please fill in all item details and select a zone');
+    navigate(location.pathname, { replace: true });
+  }, [location.search, location.pathname, navigate, setDraft]);
+
+  // Start from the saved address, so most people only check it.
+  useEffect(() => {
+    if (draft.pickupAddress || addresses.length === 0) return;
+    const address = addresses.find((entry) => entry.isDefault) ?? addresses[0];
+    if (draft.zone && address.zone !== draft.zone) return;
+    update({ pickupAddress: address.addressLine, zone: address.zone, pickupLat: address.latitude, pickupLng: address.longitude });
+  }, [addresses, draft.pickupAddress, draft.zone, update]);
+
+  const itemsReady = draft.items.every(isItemComplete);
+  const zoneKnown = zones.length === 0 || zones.some((zone) => zone.name === draft.zone);
+  const collectionReady =
+    draft.pickupAddress.trim() !== '' && draft.zone !== '' && zoneKnown && draft.pickupDate >= getLocalDateString();
+
+  const priceItems = useMemo(
+    () => draft.items.filter(isItemComplete).map((item) => ({
+      item_type: item.itemType,
+      length_inches: Number(item.lengthInches),
+      width_inches: Number(item.widthInches),
+      quantity: item.quantity,
+    })),
+    [draft.items],
+  );
+  const price = useQuery({
+    queryKey: ['pickup-price', priceItems, draft.zone, draft.promoCode, draft.serviceType, user?.id],
+    queryFn: () => calculateServerPrice(priceItems, draft.zone, draft.promoCode ?? undefined, user!.id, draft.serviceType),
+    enabled: step === 'review' && itemsReady && collectionReady && !!user?.id,
+    staleTime: 0,
+  });
+  const eta = useQuery({
+    queryKey: ['pickup-eta', draft.zone, draft.pickupDate],
+    queryFn: () => calculateETA(draft.zone, draft.pickupDate),
+    enabled: step !== 'items' && collectionReady,
+  });
+
+  const index = STEPS.findIndex((entry) => entry.key === step);
+  if (index === -1) return <Navigate to={`/portal/request-pickup/items${location.search}`} replace />;
+  if (index > 0 && !itemsReady) return <Navigate to="/portal/request-pickup/items" replace />;
+  if (index > 1 && !collectionReady) return <Navigate to="/portal/request-pickup/collection" replace />;
+
+  const go = (next: (typeof STEPS)[number]['key']) => {
+    navigate(`/portal/request-pickup/${next}`);
+    window.scrollTo({ top: 0 });
+  };
+  const updateItem = (id: string, changes: Partial<DraftItem>) =>
+    update({ items: draft.items.map((item) => (item.id === id ? { ...item, ...changes } : item)) });
+
+  const shareLocation = () => {
+    if (!navigator.geolocation) return void toast.error('This browser cannot share a location');
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        update({ pickupLat: coords.latitude, pickupLng: coords.longitude });
+        toast.success('Your location is saved with this pickup');
+      },
+      () => {
+        setLocating(false);
+        toast.error('We could not get your location. The address is enough.');
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  };
+
+  const placeOrder = async (pay: 'now' | 'later') => {
+    setSubmitting(pay);
+    const result = await createOrder({
+      items: draft.items.map((item) => ({
+        name: item.name.trim() || typeLabel(item.itemType),
+        itemType: item.itemType,
+        quantity: item.quantity,
+        lengthInches: Number(item.lengthInches),
+        widthInches: Number(item.widthInches),
+      })),
+      zone: draft.zone,
+      pickupAddress: draft.pickupAddress.trim(),
+      pickupDate: draft.pickupDate,
+      pickupLat: draft.pickupLat,
+      pickupLng: draft.pickupLng,
+      notes: draft.notes.trim() || undefined,
+      serviceType: draft.serviceType,
+      promoCode: draft.promoCode ?? undefined,
+      requestId: draft.requestId,
+    });
+    if (!result.success || !result.order?.id) {
+      setSubmitting(null);
+      toast.error(result.error ?? 'Your order was not placed. Please try again.');
       return;
     }
-    if (grandTotal < PRICING.minimumOrder) {
-      toast.error(`Minimum order is KES ${PRICING.minimumOrder}`);
+    const { order } = result;
+    clear();
+    queryClient.invalidateQueries({ queryKey: ['customer', 'orders'] });
+    toast.success(`Order ${order.trackingCode} is placed`);
+    if (pay === 'later') {
+      setDraft(newDraft());
+      navigate(`/portal/orders/${order.trackingCode}`, { replace: true });
       return;
     }
-
-    setIsSubmitting(true);
-
-    // Server-side pricing validation
-    let validatedSubtotal = subtotal;
-    let validatedDeliveryFee = deliveryFee;
-    let validatedVat = vatAmount;
-    let validatedTotal = grandTotal;
-    let serverDiscount = 0;
-
-    try {
-      const serverItems = calculatedItems
-        .filter((i) => i.isValid)
-        .map((i) => ({
-          item_type: i.itemType,
-          length_inches: parseFloat(i.lengthInches),
-          width_inches: parseFloat(i.widthInches),
-          quantity: i.quantity,
-        }));
-
-      const serverPrice = await calculateServerPrice(serverItems, zone, promoCode ?? undefined, user.id);
-      validatedSubtotal = serverPrice.subtotal;
-      validatedDeliveryFee = serverPrice.delivery_fee;
-      validatedVat = serverPrice.vat_amount;
-      validatedTotal = serverPrice.total;
-      serverDiscount = serverPrice.discount;
-    } catch {
-      // If a promo code was applied, we must not silently proceed without the discount
-      if (promoCode) {
-        setIsSubmitting(false);
-        toast.error('Unable to validate pricing with your promo code. Please try again.');
+    const phone = user?.phone ?? '';
+    if (isValidPhoneNumber(phone)) {
+      const payment = await initiateSTKPush({
+        phoneNumber: phone,
+        amount: order.total ?? 0,
+        accountReference: order.id!,
+        transactionDesc: `Payment for ${order.trackingCode}`,
+      });
+      if (payment.success && payment.redirectUrl) {
+        window.location.assign(payment.redirectUrl);
         return;
       }
-      // Without promo, fall back to frontend pricing is acceptable
     }
-
-    const payload: CreateOrderPayload = {
-      customerId: user.id,
-      customerName: user.name,
-      zone,
-      pickupAddress,
-      pickupDate,
-      items: calculatedItems
-        .filter((i) => i.isValid)
-        .map((i) => ({
-          name: i.name,
-          itemType: i.itemType,
-          quantity: i.quantity,
-          lengthInches: parseFloat(i.lengthInches),
-          widthInches: parseFloat(i.widthInches),
-          pricePerSqInch: i.pricePerSqInch,
-          unitPrice: i.unitPrice,
-          totalPrice: i.totalPrice,
-        })),
-      subtotal: validatedSubtotal,
-      deliveryFee: validatedDeliveryFee,
-      vat: validatedVat,
-      total: validatedTotal,
-      notes: notes || undefined,
-      promoCode: promoCode ?? undefined,
-      promotionId: promotionId ?? undefined,
-      skipServerPricing: true, // Already validated above
-    };
-
-    const result = await createOrder(payload);
-    setIsSubmitting(false);
-
-    if (result.success && result.order) {
-      // Record promotion usage if a promo was applied
-      if (promotionId && result.order.id && serverDiscount > 0) {
-        try {
-          await recordPromotionUsage(promotionId, result.order.id, serverDiscount);
-        } catch {
-          // Non-critical, don't block order success
-        }
-      }
-
-      setOrderCreated({
-        trackingCode: result.order.trackingCode,
-        eta: eta?.label ?? 'To be confirmed',
-        total: validatedTotal,
-      });
-      toast.success('Order placed! A driver will accept your pickup shortly.');
-    } else {
-      toast.error(result.error ?? 'Failed to create order');
-    }
-  }, [user, allValid, hasItems, grandTotal, zone, pickupAddress, pickupDate, calculatedItems, subtotal, deliveryFee, expressSurcharge, vatAmount, notes, eta, promoCode, promotionId]);
-
-  // Success state
-  if (orderCreated) {
-    return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Order Placed!"
-          description="Your order has been submitted and is awaiting driver pickup"
-        />
-        <Card className="max-w-lg mx-auto">
-          <CardContent className="py-10 text-center space-y-6">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-              <CheckCircle2 className="h-8 w-8 text-green-600" />
-            </div>
-            <div>
-              <h3 className="text-xl font-bold">Order Placed Successfully</h3>
-              <p className="text-muted-foreground mt-1">
-                A driver will accept your order shortly. You will be notified once they are on the way.
-              </p>
-            </div>
-            <div className="bg-muted/50 rounded-xl p-6 space-y-3">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Tracking Code</span>
-                <span className="font-bold text-lg">{orderCreated.trackingCode}</span>
-              </div>
-              <Separator />
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Estimated Completion</span>
-                <span className="font-medium">{orderCreated.eta}</span>
-              </div>
-              <Separator />
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Total</span>
-                <span className="font-bold text-primary">
-                  KES {orderCreated.total.toLocaleString()}
-                </span>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => navigate(ROUTES.CUSTOMER_ORDERS)}
-              >
-                View Orders
-              </Button>
-              <Button
-                className="flex-1"
-                onClick={() => {
-                  setOrderCreated(null);
-                  setItems([newItemForm()]);
-                  setNotes('');
-                }}
-              >
-                New Pickup
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+    navigate(`/portal/orders/${order.trackingCode}/pay`, { replace: true });
+  };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Place an Order"
-        description="Enter your item details and estimated dimensions to place your order"
-      />
+    <div className="mx-auto max-w-3xl space-y-6 pb-24 sm:pb-6">
+      <PageHeader title="Request a pickup" description="Three short steps. Your answers are kept if you leave the page." />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left - Item Entry */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Zone & Address */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <MapPin className="h-5 w-5" />
-                Pickup Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label>Zone *</Label>
-                  <Select value={zone} onValueChange={setZone}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select your zone" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeZones.map((z) => (
-                        <SelectItem key={z.id} value={z.name}>
-                          {z.name} — KES {z.base_delivery_fee.toLocaleString()}
-                          {z.delivery_policy === 'same_day' ? ' (Same Day)' : ' (48hr)'}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Pickup Date *</Label>
-                  <Input
-                    type="date"
-                    value={pickupDate}
-                    onChange={(e) => setPickupDate(e.target.value)}
-                    min={new Date().toISOString().split('T')[0]}
-                  />
-                </div>
-              </div>
-              {savedAddresses.length > 0 && (
-                <div>
-                  <Label>Saved Addresses</Label>
-                  <Select
-                    value=""
-                    onValueChange={(addrId) => {
-                      const addr = savedAddresses.find((a: Address) => a.id === addrId);
-                      if (addr) {
-                        setPickupAddress(addr.addressLine);
-                        setZone(addr.zone);
-                        setPickupLat(addr.latitude);
-                        setPickupLng(addr.longitude);
-                      }
-                    }}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose from saved addresses" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {savedAddresses.map((addr: Address) => (
-                        <SelectItem key={addr.id} value={addr.id}>
-                          {addr.label} — {addr.addressLine} ({addr.zone})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-              <div>
-                <Label>Pickup Address *</Label>
-                <div className="relative">
-                  <Input
-                    value={pickupAddress}
-                    onChange={(e) => setPickupAddress(e.target.value)}
-                    placeholder="e.g. 45 Namanga Road, Kitengela"
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
-                    onClick={() => setMapPickerOpen(true)}
-                    title="Pick on map"
-                  >
-                    <MapPin className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-              <div>
-                <Label>Notes (optional)</Label>
-                <Textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Gate code, landmarks, special instructions..."
-                  rows={2}
-                />
-              </div>
+      <ol className="grid grid-cols-3 gap-2" aria-label="Steps">
+        {STEPS.map((entry, position) => {
+          const open = position === 0 || (position === 1 && itemsReady) || (position === 2 && itemsReady && collectionReady);
+          return (
+            <li key={entry.key}>
+              <button
+                type="button"
+                disabled={!open}
+                aria-current={position === index ? 'step' : undefined}
+                onClick={() => go(entry.key)}
+                className={cn(
+                  'w-full rounded-xl border px-3 py-2 text-left text-sm disabled:opacity-60',
+                  position === index ? 'border-primary bg-primary/5 font-semibold text-primary' : 'text-muted-foreground',
+                )}
+              >
+                {position + 1}. {entry.label}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
 
-              {/* Service Type */}
-              <div>
-                <Label>Service Type</Label>
-                <div className="grid grid-cols-2 gap-2 mt-1">
-                  <button
-                    type="button"
-                    className={cn("p-3 rounded-lg border text-left text-sm transition-colors",
-                      serviceType === 'standard' ? 'border-primary bg-primary/5 text-primary' : 'border-border hover:border-muted-foreground/30'
-                    )}
-                    onClick={() => setServiceType('standard')}
-                  >
-                    <p className="font-medium">Standard</p>
-                    <p className="text-xs text-muted-foreground">24 hours</p>
-                  </button>
-                  <button
-                    type="button"
-                    className={cn("p-3 rounded-lg border text-left text-sm transition-colors",
-                      serviceType === 'express' ? 'border-primary bg-primary/5 text-primary' : 'border-border hover:border-muted-foreground/30'
-                    )}
-                    onClick={() => setServiceType('express')}
-                  >
-                    <p className="font-medium">Express</p>
-                    <p className="text-xs text-muted-foreground">
-                      {loyaltyTier === 'platinum' ? 'Free - Platinum perk' : `+KES ${EXPRESS_SURCHARGE}`}
-                    </p>
-                  </button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Items */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Ruler className="h-5 w-5" />
-                Items & Dimensions
-              </CardTitle>
-              <Button variant="outline" size="sm" onClick={addItem}>
-                <Plus className="h-4 w-4 mr-1" />
-                Add Item
-              </Button>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Enter the length and width of each item in inches. Price is calculated per square inch based on item type.
-              </p>
-
-              {items.map((item, idx) => {
-                const calc = calculatedItems[idx];
-                return (
-                  <div
-                    key={item.id}
-                    className="border rounded-xl p-4 space-y-3 relative"
-                  >
-                    {items.length > 1 && (
-                      <button
-                        onClick={() => removeItem(item.id)}
-                        className="absolute top-3 right-3 text-muted-foreground hover:text-destructive transition-colors"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-
-                    <div className="flex items-center gap-2 mb-2">
-                      <Package className="h-4 w-4 text-primary" />
-                      <span className="text-sm font-medium">Item {idx + 1}</span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <Label className="text-xs">Item Name *</Label>
-                        <Input
-                          value={item.name}
-                          onChange={(e) => updateItem(item.id, 'name', e.target.value)}
-                          placeholder="e.g. Living Room Carpet"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs">Item Type *</Label>
-                        <Select
-                          value={item.itemType}
-                          onValueChange={(v) => updateItem(item.id, 'itemType', v)}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {ITEM_TYPES.map((t) => (
-                              <SelectItem key={t.value} value={t.value}>
-                                {t.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-3">
-                      <div>
-                        <Label className="text-xs">Length (inches) *</Label>
-                        <Input
-                          type="number"
-                          min="1"
-                          value={item.lengthInches}
-                          onChange={(e) =>
-                            updateItem(item.id, 'lengthInches', e.target.value)
-                          }
-                          placeholder="e.g. 120"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs">Width (inches) *</Label>
-                        <Input
-                          type="number"
-                          min="1"
-                          value={item.widthInches}
-                          onChange={(e) =>
-                            updateItem(item.id, 'widthInches', e.target.value)
-                          }
-                          placeholder="e.g. 84"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs">Quantity</Label>
-                        <Input
-                          type="number"
-                          min="1"
-                          max="10"
-                          value={item.quantity}
-                          onChange={(e) =>
-                            updateItem(item.id, 'quantity', parseInt(e.target.value) || 1)
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    {/* Price breakdown for this item */}
-                    {calc.isValid && (
-                      <div className="bg-muted/50 rounded-lg p-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-xs">
-                        <span className="text-muted-foreground">
-                          {calc.sqInches.toLocaleString()} sq in
-                        </span>
-                        <span className="text-muted-foreground">
-                          @ KES {calc.pricePerSqInch.toFixed(2)}/sq in
-                        </span>
-                        <span className="text-muted-foreground">
-                          = KES {calc.unitPrice.toLocaleString()} each
-                        </span>
-                        {item.quantity > 1 && (
-                          <span className="font-medium text-foreground">
-                            x{item.quantity} = KES {calc.totalPrice.toLocaleString()}
-                          </span>
-                        )}
-                        {item.quantity === 1 && (
-                          <span className="font-medium text-foreground">
-                            KES {calc.totalPrice.toLocaleString()}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Right - Order Summary */}
-        <div>
-          <Card className="sticky top-24">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Calculator className="h-5 w-5" />
-                Order Summary
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {hasItems ? (
-                <>
-                  {/* Items breakdown */}
-                  <div className="space-y-2">
-                    {calculatedItems
-                      .filter((i) => i.isValid)
-                      .map((item, idx) => (
-                        <div
-                          key={idx}
-                          className="flex justify-between text-sm"
-                        >
-                          <span className="text-muted-foreground truncate mr-2">
-                            {item.name || item.itemType}
-                            {item.quantity > 1 && ` x${item.quantity}`}
-                          </span>
-                          <span className="font-medium shrink-0">
-                            KES {item.totalPrice.toLocaleString()}
-                          </span>
-                        </div>
-                      ))}
-                  </div>
-
-                  <Separator />
-
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span>KES {subtotal.toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <Truck className="h-3 w-3" />
-                        Delivery Fee
-                      </span>
-                      <span>
-                        {!zone
-                          ? 'Select zone'
-                          : deliveryFee === 0 && (loyaltyTier === 'gold' || loyaltyTier === 'platinum')
-                            ? (
-                              <span className="flex items-center gap-1 text-green-600 font-medium">
-                                <Gift className="h-3 w-3" />
-                                Free (Gold+ perk)
-                              </span>
-                            )
-                            : `KES ${deliveryFee.toLocaleString()}`}
-                      </span>
-                    </div>
-                    {serviceType === 'express' && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Express Surcharge</span>
-                        <span>
-                          {expressSurcharge === 0
-                            ? (
-                              <span className="flex items-center gap-1 text-green-600 font-medium">
-                                <Gift className="h-3 w-3" />
-                                Free (Platinum perk)
-                              </span>
-                            )
-                            : `KES ${expressSurcharge.toLocaleString()}`}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">VAT (16%)</span>
-                      <span>KES {vatAmount.toLocaleString()}</span>
-                    </div>
-                  </div>
-
-                  {/* Promo Code */}
-                  <PromoCodeInput
-                    subtotal={subtotal}
-                    onApply={(code, id) => {
-                      setPromoCode(code);
-                      setPromotionId(id);
-                    }}
-                  />
-
-                  <Separator />
-
-                  <div className="flex justify-between items-center">
-                    <span className="text-lg font-semibold">Total</span>
-                    <span className="text-xl font-bold text-primary">
-                      KES {grandTotal.toLocaleString()}
-                    </span>
-                  </div>
-                  {promoCode && (
-                    <p className="text-xs text-green-600">
-                      * Final discount will be applied server-side at checkout
-                    </p>
-                  )}
-
-                  {/* ETA */}
-                  {eta && (
-                    <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 flex items-center gap-3">
-                      <Clock className="h-5 w-5 text-primary shrink-0" />
-                      <div>
-                        <p className="text-sm font-medium">Estimated Delivery</p>
-                        <p className="text-xs text-muted-foreground">
-                          {eta.label} ({eta.date})
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Price and delivery info */}
-                  <div className="text-xs text-muted-foreground space-y-1">
-                    <p>• Estimated price based on your dimensions — driver will confirm actual measurements at pickup</p>
-                    <p>• Final price is calculated after driver measures your items</p>
-                    <p>• Payment is collected after delivery</p>
-                    <p>• Deliveries Monday-Friday only (weekends excluded)</p>
-                    {zone && (() => {
-                      const matchedZone = activeZones.find((az) => az.name === zone);
-                      return matchedZone?.delivery_policy === 'same_day' ? (
-                        <p className="text-primary font-medium">
-                          • Same day delivery available if ordered before cutoff ({matchedZone.cutoff_time?.slice(0, 5) || '12:00'})
-                        </p>
-                      ) : null;
-                    })()}
-                  </div>
-
-                  <Button
-                    className="w-full"
-                    size="lg"
-                    onClick={handleSubmit}
-                    disabled={!allValid || !hasItems || isSubmitting}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Placing Order...
-                      </>
-                    ) : (
-                      <>
-                        Place Order
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </>
-                    )}
-                  </Button>
-                </>
-              ) : (
-                <div className="text-center py-8">
-                  <Ruler className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-                  <p className="text-sm text-muted-foreground">
-                    Enter item dimensions to see your instant quote
+      {step === 'items' && (
+        <>
+          {lastOrder && !draft.items.some(isItemComplete) && (
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-sm">
+                  <p className="font-semibold">Same as last time?</p>
+                  <p className="text-muted-foreground">
+                    {lastOrder.items.map((item) => `${item.quantity} x ${item.name}`).join(', ')}
                   </p>
                 </div>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setDraft(draftFromOrder(lastOrder));
+                    toast.success('Your last order is filled in. Check it and place the order.');
+                    go('review');
+                  }}
+                >
+                  <RotateCcw className="mr-2 h-4 w-4" /> Repeat last order
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {draft.items.map((item, position) => (
+            <Card key={item.id}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Package className="h-4 w-4 text-primary" /> Item {position + 1}
+                </CardTitle>
+                {draft.items.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove item ${position + 1}`}
+                    onClick={() => update({ items: draft.items.filter((entry) => entry.id !== item.id) })}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="What is it?">
+                  {ITEM_TYPES.map((type) => (
+                    <Button
+                      key={type.value}
+                      type="button"
+                      size="sm"
+                      variant={item.itemType === type.value ? 'default' : 'outline'}
+                      aria-pressed={item.itemType === type.value}
+                      onClick={() => updateItem(item.id, { itemType: type.value })}
+                    >
+                      {type.label}
+                    </Button>
+                  ))}
+                </div>
+                {COMMON_SIZES[item.itemType] && (
+                  <div className="space-y-2">
+                    <Label>Common sizes</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {COMMON_SIZES[item.itemType].map(([label, length, width]) => {
+                        const chosen = item.lengthInches === String(length) && item.widthInches === String(width);
+                        return (
+                          <Button
+                            key={label}
+                            type="button"
+                            size="sm"
+                            variant={chosen ? 'secondary' : 'outline'}
+                            aria-pressed={chosen}
+                            onClick={() => updateItem(item.id, { lengthInches: String(length), widthInches: String(width) })}
+                          >
+                            {label}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <Label htmlFor={`length-${item.id}`}>Length (inches)</Label>
+                    <Input
+                      id={`length-${item.id}`} type="number" inputMode="decimal" min="1" value={item.lengthInches}
+                      onChange={(event) => updateItem(item.id, { lengthInches: event.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`width-${item.id}`}>Width (inches)</Label>
+                    <Input
+                      id={`width-${item.id}`} type="number" inputMode="decimal" min="1" value={item.widthInches}
+                      onChange={(event) => updateItem(item.id, { widthInches: event.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`quantity-${item.id}`}>How many</Label>
+                    <Input
+                      id={`quantity-${item.id}`} type="number" inputMode="numeric" min="1" max="50" value={item.quantity}
+                      onChange={(event) => updateItem(item.id, { quantity: Math.max(1, parseInt(event.target.value, 10) || 1) })}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor={`name-${item.id}`}>Name it (optional)</Label>
+                  <Input
+                    id={`name-${item.id}`} value={item.name} maxLength={80} placeholder="Living room carpet"
+                    onChange={(event) => updateItem(item.id, { name: event.target.value })}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+
+          <Button variant="outline" className="w-full" onClick={() => update({ items: [...draft.items, newDraftItem()] })}>
+            <Plus className="mr-2 h-4 w-4" /> Add another item
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            A guess is fine. The driver measures at your door and you see the final price before anything is washed.
+          </p>
+          <div className="flex items-center justify-between gap-4 rounded-xl border bg-card p-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Cleaning, estimated</p>
+              <p className="text-lg font-bold">{money(estimate(draft.items))}</p>
+            </div>
+            <Button size="lg" disabled={!itemsReady} onClick={() => go('collection')}>
+              Next <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+        </>
+      )}
+
+      {step === 'collection' && (
+        <>
+          <Card>
+            <CardContent className="space-y-5 pt-6">
+              {addresses.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Saved addresses</Label>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {addresses.map((address) => (
+                      <button
+                        key={address.id}
+                        type="button"
+                        aria-pressed={draft.pickupAddress === address.addressLine}
+                        onClick={() => update({
+                          pickupAddress: address.addressLine, zone: address.zone,
+                          pickupLat: address.latitude, pickupLng: address.longitude,
+                        })}
+                        className={cn(
+                          'rounded-xl border p-3 text-left text-sm',
+                          draft.pickupAddress === address.addressLine && 'border-primary bg-primary/5',
+                        )}
+                      >
+                        <span className="font-semibold">{address.label}</span>
+                        <span className="block text-muted-foreground">{address.addressLine}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
+              <div className="space-y-2">
+                <Label htmlFor="pickup-address">Pickup address</Label>
+                <Input
+                  id="pickup-address" value={draft.pickupAddress} autoComplete="street-address"
+                  placeholder="45 Namanga Road, Kitengela"
+                  onChange={(event) => update({ pickupAddress: event.target.value, pickupLat: undefined, pickupLng: undefined })}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" size="sm" variant="outline" onClick={shareLocation} disabled={locating}>
+                    {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LocateFixed className="mr-2 h-4 w-4" />}
+                    {draft.pickupLat ? 'Location added' : 'I am at this address now'}
+                  </Button>
+                  {GOOGLE_MAPS_KEY && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => setMapOpen(true)}>
+                      <MapPin className="mr-2 h-4 w-4" /> Pick on the map
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="pickup-zone">Area</Label>
+                  <Select value={draft.zone} onValueChange={(zone) => update({ zone })}>
+                    <SelectTrigger id="pickup-zone"><SelectValue placeholder="Choose your area" /></SelectTrigger>
+                    <SelectContent>
+                      {zones.map((zone) => (
+                        <SelectItem key={zone.id} value={zone.name}>
+                          {zone.name} ({money(zone.base_delivery_fee)})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pickup-date">Pickup day</Label>
+                  <Input
+                    id="pickup-date" type="date" value={draft.pickupDate} min={getLocalDateString()}
+                    onChange={(event) => update({ pickupDate: event.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>How fast?</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['standard', 'express'] as const).map((service) => (
+                    <button
+                      key={service}
+                      type="button"
+                      aria-pressed={draft.serviceType === service}
+                      onClick={() => update({ serviceType: service })}
+                      className={cn(
+                        'rounded-xl border p-3 text-left text-sm',
+                        draft.serviceType === service && 'border-primary bg-primary/5',
+                      )}
+                    >
+                      <span className="font-semibold">{service === 'standard' ? 'Standard' : 'Express'}</span>
+                      <span className="block text-muted-foreground">
+                        {service === 'standard' ? 'Our usual time' : 'First in the queue, for a small fee shown next'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pickup-notes">Note for the driver (optional)</Label>
+                <Textarea
+                  id="pickup-notes" rows={2} maxLength={500} value={draft.notes} placeholder="Gate code or landmark"
+                  onChange={(event) => update({ notes: event.target.value })}
+                />
+              </div>
             </CardContent>
           </Card>
-        </div>
-      </div>
+          <div className="flex justify-between gap-3">
+            <Button variant="outline" size="lg" onClick={() => go('items')}>
+              <ArrowLeft className="mr-2 h-4 w-4" /> Items
+            </Button>
+            <Button size="lg" disabled={!collectionReady} onClick={() => go('review')}>
+              See the price <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+        </>
+      )}
 
-      {/* Location Picker Modal */}
-      <LocationPickerModal
-        open={mapPickerOpen}
-        onOpenChange={setMapPickerOpen}
-        onSelect={({ address, lat, lng }) => {
-          setPickupAddress(address);
-          setPickupLat(lat);
-          setPickupLng(lng);
-          // Try to extract zone from the address
-          const matchedZone = extractZoneFromAddress(address);
-          if (matchedZone) setZone(matchedZone);
-        }}
-        initialCenter={pickupLat && pickupLng ? { lat: pickupLat, lng: pickupLng } : undefined}
-        initialAddress={pickupAddress}
-      />
+      {step === 'review' && (
+        <>
+          <Card>
+            <CardContent className="space-y-4 pt-6 text-sm">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="font-semibold">{draft.pickupAddress}</p>
+                  <p className="text-muted-foreground">
+                    {draft.zone}, pickup on{' '}
+                    {new Date(`${draft.pickupDate}T00:00`).toLocaleDateString('en-KE', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  </p>
+                  {eta.data && <p className="text-muted-foreground">Expected back: {eta.data.label} ({eta.data.date})</p>}
+                </div>
+                <Button variant="ghost" size="sm" onClick={() => go('collection')}>Change</Button>
+              </div>
+              <Separator />
+              <div className="flex items-start justify-between gap-4">
+                <ul className="space-y-1">
+                  {draft.items.map((item) => (
+                    <li key={item.id}>
+                      {item.quantity} x {item.name.trim() || typeLabel(item.itemType)}{' '}
+                      <span className="text-muted-foreground">({item.lengthInches}" x {item.widthInches}")</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button variant="ghost" size="sm" onClick={() => go('items')}>Change</Button>
+              </div>
+              <Separator />
+              {price.isPending ? (
+                <Skeleton className="h-28" />
+              ) : price.isError ? (
+                <div className="space-y-2">
+                  <p className="text-destructive">{price.error.message}</p>
+                  <Button variant="outline" size="sm" onClick={() => price.refetch()}>Try again</Button>
+                </div>
+              ) : (
+                <dl className="space-y-2">
+                  {([
+                    ['Cleaning', price.data.subtotal],
+                    ['Pickup and delivery', price.data.delivery_fee],
+                    ...(draft.serviceType === 'express' ? [['Express', price.data.express_surcharge ?? 0]] : []),
+                    ...(price.data.discount > 0 ? [['Discount', -price.data.discount]] : []),
+                    ['VAT (16%)', price.data.vat_amount],
+                  ] as [string, number][]).map(([label, amount]) => (
+                    <div key={label} className="flex justify-between">
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd>{amount === 0 ? 'Free' : amount < 0 ? `- ${money(-amount)}` : money(amount)}</dd>
+                    </div>
+                  ))}
+                  <div className="flex justify-between border-t pt-3 text-lg font-bold">
+                    <dt>Total</dt>
+                    <dd>{money(price.data.total)}</dd>
+                  </div>
+                </dl>
+              )}
+              <PromoCodeInput subtotal={price.data?.subtotal ?? 0} onApply={(code) => update({ promoCode: code })} />
+            </CardContent>
+          </Card>
+          <p className="text-sm text-muted-foreground">
+            Pay now and this price is fixed. Pay later and the driver confirms the sizes at pickup, and you are told right away if the price changes.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Button size="lg" variant="outline" disabled={!price.data || !!submitting} onClick={() => placeOrder('later')}>
+              {submitting === 'later' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Place order, pay later
+            </Button>
+            <Button size="lg" disabled={!price.data || !!submitting} onClick={() => placeOrder('now')}>
+              {submitting === 'now' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CreditCard className="mr-2 h-4 w-4" />}
+              Place order and pay now
+            </Button>
+          </div>
+        </>
+      )}
+
+      {GOOGLE_MAPS_KEY && (
+        <LocationPickerModal
+          open={mapOpen}
+          onOpenChange={setMapOpen}
+          onSelect={({ address, lat, lng }) => {
+            const zone = extractZoneFromAddress(address);
+            update({
+              pickupAddress: address, pickupLat: lat, pickupLng: lng,
+              ...(zone && zones.some((entry) => entry.name === zone) ? { zone } : {}),
+            });
+          }}
+          initialCenter={draft.pickupLat && draft.pickupLng ? { lat: draft.pickupLat, lng: draft.pickupLng } : undefined}
+          initialAddress={draft.pickupAddress}
+        />
+      )}
     </div>
   );
 };

@@ -121,4 +121,38 @@ SELECT t.ok('the same message twice changes nothing', (process_payment_callback(
 INSERT INTO payments (id, order_id, amount, method, status, provider, business) VALUES ('00000000-0000-0000-0000-0000000000ff', :'oid', 10, 'mpesa', 'pending', 'pesapal', 'expresswash');
 UPDATE payments SET status = 'failed' WHERE id = '00000000-0000-0000-0000-0000000000ff';
 SELECT t.ok('a late failure leaves the order paid', (SELECT payment_status = 'paid' FROM orders WHERE id = :'oid'));
+
+-- A walk-in with two items goes through the warehouse.
+RESET ROLE; INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-0000000000b1', 'ware@t.test', '{"name":"Wendy Warehouse"}');
+INSERT INTO profiles (id, email, name, role) VALUES ('00000000-0000-0000-0000-0000000000b1', 'ware@t.test', 'Wendy Warehouse', 'customer') ON CONFLICT DO NOTHING;
+UPDATE profiles SET role = 'warehouse_staff' WHERE email = 'ware@t.test';
+SELECT t.be('00000000-0000-0000-0000-0000000000a2');
+SELECT place_order(jsonb_build_object('items', '[{"name":"Rug","item_type":"rug","length_inches":100,"width_inches":80,"quantity":1},{"name":"Mat","item_type":"rug","length_inches":60,"width_inches":40,"quantity":1}]'::jsonb,
+  'zone', 'Kitengela', 'pickup_address', 'At the counter', 'pickup_date', nairobi_today()::text, 'customer_name', 'Walter Walkin', 'order_source', 'walkin', 'request_id', 'w1'))->>'id' AS wid \gset
+RESET ROLE; SELECT t.be('00000000-0000-0000-0000-0000000000b1');
+SELECT take_in_item(:'wid', 'Rug', 'Rug', 1, 'Small tear', 'A1');
+SELECT take_in_item(:'wid', 'Mat', 'Rug', 1);
+SELECT t.ok('a walk-in starts at the warehouse', (SELECT status = 5 FROM orders WHERE id = :'wid'));
+SELECT id AS w1 FROM warehouse_processing WHERE order_id = :'wid' AND item_name = 'Rug' \gset
+SELECT id AS w2 FROM warehouse_processing WHERE order_id = :'wid' AND item_name = 'Mat' \gset
+SELECT move_warehouse_item(:'w1', 'washing'), move_warehouse_item(:'w1', 'drying');
+SELECT t.ok('the order waits for its slowest item', (SELECT status = 5 FROM orders WHERE id = :'wid'));
+SELECT t.refused('an item skips a stage', format('SELECT move_warehouse_item(%L, ''quality_check'')', :'w2'));
+SELECT move_warehouse_item(:'w2', 'washing'), move_warehouse_item(:'w2', 'drying');
+SELECT move_warehouse_item(:'w1', 'quality_check'), move_warehouse_item(:'w2', 'quality_check');
+SELECT record_quality_check(:'w1', TRUE);
+SELECT t.ok('not ready until both pass', (SELECT status = 8 FROM orders WHERE id = :'wid'));
+SELECT t.refused('a failed check needs a reason', format('SELECT record_quality_check(%L, FALSE)', :'w2'));
+SELECT record_quality_check(:'w2', FALSE, 'Still damp');
+SELECT t.ok('a failed item goes back to washing', (SELECT status = 6 FROM orders WHERE id = :'wid'));
+SELECT move_warehouse_item(:'w2', 'drying'), move_warehouse_item(:'w2', 'quality_check'), record_quality_check(:'w2', TRUE);
+SELECT t.ok('ready once everything passed', (SELECT status = 9 FROM orders WHERE id = :'wid'));
+SELECT assign_delivery_driver(:'wid', '00000000-0000-0000-0000-0000000000d1');
+SELECT dispatch_warehouse_order(:'wid');
+SELECT assign_delivery_driver(:'wid', '00000000-0000-0000-0000-0000000000d2');
+RESET ROLE; SELECT t.ok('a new driver takes over the delivery', (SELECT COUNT(*) = 1 FROM route_stops s JOIN driver_routes r ON r.id = s.route_id
+  WHERE s.order_id = :'wid' AND s.type = 'delivery' AND s.status = 'pending' AND r.driver_id = '00000000-0000-0000-0000-0000000000d2'));
+SELECT t.be('00000000-0000-0000-0000-0000000000d2');
+SELECT t.ok('the driver sees what to collect', (SELECT due = total AND due > 0 FROM driver_orders_to_collect() WHERE id = :'wid'));
+SELECT t.refused('a driver moves a warehouse item', format('SELECT move_warehouse_item(%L, ''washing'')', :'w1'));
 ROLLBACK;
