@@ -34,10 +34,10 @@ The dry run should list 114 updates. Every row of the confirm step should say OK
 
 ## C. Settings in the new Supabase project
 
-1. Authentication, URL Configuration: set the Site URL to `https://expresswash-ke.vercel.app` and add `https://expresswash-ke.vercel.app/**` to the redirect URLs.
+1. Authentication, URL Configuration: set the Site URL to `https://www.expresscarpets.co.ke`, and add `https://www.expresscarpets.co.ke/**` and `https://expresswash-ke.vercel.app/**` to the redirect URLs.
 2. Authentication, Sign In / Providers: turn on Google with the existing client ID and secret. In Google Cloud, add `https://airzodpllaoeuvntzqki.supabase.co/auth/v1/callback` to that client's authorised redirect addresses.
 3. Integrations, Vault: add two secrets, `supabase_url` with `https://airzodpllaoeuvntzqki.supabase.co`, and `service_role_key` with this project's service role key. The scheduled messages need them.
-4. Edge Functions, Secrets: add `SITE_URL`, `PAYMENT_PROVIDER`, `PESAPAL_ENVIRONMENT`, `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET`, `PESAPAL_IPN_ID`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `LEDGER_INGEST_SECRET` (a new long random value). `ANTHROPIC_API_KEY` is optional.
+4. Edge Functions, Secrets: add `SITE_URL` (`https://www.expresscarpets.co.ke`), `PAYMENT_PROVIDER`, `PESAPAL_ENVIRONMENT` (`live`), `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET`, `PESAPAL_IPN_ID`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `LEDGER_INGEST_SECRET` (a new long random value). `ANTHROPIC_API_KEY` is optional.
 5. PesaPal: register `https://airzodpllaoeuvntzqki.supabase.co/functions/v1/payment-callback` as a payment notification address. The ID it gives is `PESAPAL_IPN_ID`. The earlier ID belongs to the earlier project.
 
 ## D. Point the live site at it
