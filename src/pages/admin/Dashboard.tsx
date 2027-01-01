@@ -348,7 +348,7 @@ export const Dashboard = () => {
                 </div>
                 <span
                   className="text-[12px] px-2 py-1 rounded-md shrink-0 tabular-nums"
-                  style={{ fontFamily: "'JetBrains Mono', monospace", background: 'var(--dash-surface-2)', color: 'var(--dash-ink-2)' }}
+                  style={{ fontFamily: "'Google Sans Code', monospace", background: 'var(--dash-surface-2)', color: 'var(--dash-ink-2)' }}
                 >
                   {item.badge}
                 </span>
@@ -509,7 +509,7 @@ export const Dashboard = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[13px] font-medium truncate">{order.customerName}</p>
-                      <p className="text-[11px] truncate" style={{ color: 'var(--dash-ink-3)', fontFamily: "'JetBrains Mono', monospace" }}>
+                      <p className="text-[11px] truncate" style={{ color: 'var(--dash-ink-3)', fontFamily: "'Google Sans Code', monospace" }}>
                         {order.trackingCode} · {getServiceSummary(order.items)}
                       </p>
                     </div>
