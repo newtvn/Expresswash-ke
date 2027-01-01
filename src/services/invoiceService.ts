@@ -14,6 +14,8 @@ import { toLocalDateString } from '@/lib/localDate';
 function mapInvoice(row: Record<string, unknown>, items: Record<string, unknown>[]): Invoice {
   const total = Number(row.total) || 0;
   const amountPaid = Number(row.paid_amount) || 0;
+  // Invoices made from an order keep their lines on the invoice itself.
+  const lines = items.length > 0 || !Array.isArray(row.items) ? items : (row.items as Record<string, unknown>[]);
   return {
     id: row.id as string,
     invoiceNumber: row.invoice_number as string,
@@ -22,8 +24,8 @@ function mapInvoice(row: Record<string, unknown>, items: Record<string, unknown>
     customerId: row.customer_id as string,
     customerName: row.customer_name as string,
     customerEmail: row.customer_email as string,
-    items: items.map((i) => ({
-      description: i.description as string,
+    items: lines.map((i) => ({
+      description: (i.description ?? i.name) as string,
       quantity: i.quantity as number,
       unitPrice: i.unit_price as number,
       total: i.total as number,

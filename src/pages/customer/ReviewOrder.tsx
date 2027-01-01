@@ -75,7 +75,7 @@ export const ReviewOrder = () => {
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
-      <PageHeader title="How did we do?" description={`Order ${code}`}>{back}</PageHeader>
+      <PageHeader title="How did we do?" description={`Order ${data.order.trackingCode}`}>{back}</PageHeader>
       <Card>
         <CardContent className="space-y-6 pt-6">
           <div className="space-y-2"><Label>The cleaning</Label><StarRating rating={service} onRate={setService} interactive /></div>

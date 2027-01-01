@@ -64,7 +64,7 @@ export function AdminTopBar() {
 
   const breadcrumbs = pathSegments.map((segment, index) => {
     const href = '/' + pathSegments.slice(0, index + 1).join('/');
-    const label = segment
+    const label = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(segment) ? 'Details' : segment
       .split('-')
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(' ');
