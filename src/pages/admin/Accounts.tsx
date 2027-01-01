@@ -1,3 +1,4 @@
+import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader, Paginator } from '@/components/shared';
@@ -453,6 +454,8 @@ const makeAllocationRow = (): AllocationFormRow => ({
 // ---------- Component ----------
 
 export const Accounts = () => {
+  const { section = 'reports' } = useParams<{ section: string }>();
+  const navigate = useNavigate();
   const { user } = useAuthStore();
   const qc = useQueryClient();
   const [dateRange, setDateRange] = useState<DateRange>({ from: undefined, to: undefined });
@@ -1116,7 +1119,7 @@ export const Accounts = () => {
         ))}
       </div>
 
-      <Tabs defaultValue="reports">
+      <Tabs value={section} onValueChange={(next) => navigate(`/admin/accounts/${next}`)}>
         <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto" aria-label="Accounting sections">
           <TabsTrigger value="reports">Reports</TabsTrigger>
           <TabsTrigger value="ledger">Ledger</TabsTrigger>
@@ -1128,7 +1131,7 @@ export const Accounts = () => {
           <TabsTrigger value="payables">Payables & Bills</TabsTrigger>
           <TabsTrigger value="refunds">Credits & Refunds</TabsTrigger>
           <div aria-hidden className="mx-1 h-5 w-px shrink-0 self-center bg-border" />
-          <TabsTrigger value="posting">Posting Gaps</TabsTrigger>
+          <TabsTrigger value="posting-gaps">Posting Gaps</TabsTrigger>
           <TabsTrigger value="contacts">Contacts</TabsTrigger>
           <TabsTrigger value="outbox">Outbox</TabsTrigger>
         </TabsList>
@@ -1656,7 +1659,7 @@ export const Accounts = () => {
         </TabsContent>
 
         {/* ---- POSTING GAPS ---- */}
-        <TabsContent value="posting" className="mt-4">
+        <TabsContent value="posting-gaps" className="mt-4">
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
             <Card>
               <CardHeader><CardTitle className="text-base">Unposted Invoices</CardTitle></CardHeader>

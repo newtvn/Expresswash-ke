@@ -54,7 +54,7 @@ export function AdminTopBar() {
   const handleLogout = async () => {
     await signOut();
     clearAuth();
-    navigate('/auth/signin');
+    navigate('/sign-in');
   };
 
   // Build breadcrumbs from the path

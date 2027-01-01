@@ -200,7 +200,7 @@ const ServiceModal = ({
 
           {/* Sign in option */}
           <a
-            href="/auth/signin"
+            href="/sign-in"
             onClick={onClose}
             className="flex items-start gap-4 p-4 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-brand-blue hover:bg-blue-50 transition-all group"
           >

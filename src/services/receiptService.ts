@@ -153,6 +153,14 @@ export async function getMyReceipts(userId: string): Promise<ExpenseReceipt[]> {
   return (data ?? []).map(mapReceipt);
 }
 
+export async function getRecentReceipts(business?: string, limit = 10): Promise<ExpenseReceipt[]> {
+  let query = supabase.from('expense_receipts').select('*').order('created_at', { ascending: false }).limit(limit);
+  if (business) query = query.eq('business', business);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapReceipt);
+}
+
 export async function getReceipt(id: string): Promise<ExpenseReceipt | null> {
   const { data, error } = await supabase.from('expense_receipts').select('*').eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);

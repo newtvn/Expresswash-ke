@@ -1,3 +1,4 @@
+import { useNavigate, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PageHeader, DataTable, ExportButton, DateRangePicker, KPICard } from '@/components/shared';
@@ -132,6 +133,8 @@ const TableSkeleton = () => (
 // ── Component ────────────────────────────────────────────────────────
 
 export const ReportsAnalytics = () => {
+  const { report = 'sales' } = useParams<{ report: string }>();
+  const navigate = useNavigate();
   const [dateRange, setDateRange] = useState({
     start: fmt(defaultStart),
     end: fmt(today),
@@ -172,7 +175,7 @@ export const ReportsAnalytics = () => {
         onRangeChange={(start, end) => setDateRange({ start, end })}
       />
 
-      <Tabs defaultValue="sales" className="space-y-4">
+      <Tabs value={report} onValueChange={(next) => navigate(`/admin/reports/${next}`)} className="space-y-4">
         <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="sales">Sales</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>

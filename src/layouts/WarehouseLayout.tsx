@@ -4,9 +4,9 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { LayoutHeader } from '@/components/layout/LayoutHeader';
 
 const tabItems = [
-  { name: 'Intake', href: '/warehouse' },
+  { name: 'Intake', href: '/warehouse/intake' },
   { name: 'Processing', href: '/warehouse/processing' },
-  { name: 'Quality Control', href: '/warehouse/quality' },
+  { name: 'Quality Control', href: '/warehouse/quality-control' },
   { name: 'Dispatch', href: '/warehouse/dispatch' },
 ];
 
@@ -18,15 +18,14 @@ const WarehouseLayout = () => {
         <LayoutHeader subtitle="Warehouse" />
 
         {/* Horizontal Tabs */}
-        <div className="flex items-center gap-0 px-6 border-t">
+        <div className="flex items-center gap-0 overflow-x-auto px-2 sm:px-6 border-t">
           {tabItems.map((tab) => (
             <NavLink
               key={tab.name}
               to={tab.href}
-              end={tab.href === '/warehouse'}
               className={({ isActive }) =>
                 cn(
-                  'relative px-4 py-3 text-sm font-medium transition-colors',
+                  'relative whitespace-nowrap px-4 py-3 text-sm font-medium transition-colors',
                   isActive
                     ? 'text-primary after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-primary'
                     : 'text-muted-foreground hover:text-foreground'
@@ -40,7 +39,7 @@ const WarehouseLayout = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-6">
+      <main className="flex-1 p-4 sm:p-6">
         <ErrorBoundary fullPage={true} showHomeButton={true} fallbackTitle="Warehouse Page Error">
           <Outlet />
         </ErrorBoundary>

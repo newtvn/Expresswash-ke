@@ -19,6 +19,12 @@ const BASE_URL = 'https://expresscarpets.co.ke';
 
 const routes = [
   {
+    path: '/how-it-works',
+    title: 'How It Works | Express Carpets & Upholstery',
+    description:
+      'Book a pickup, we collect, clean and bring your carpets, rugs and sofas back. See each step.',
+  },
+  {
     path: '/track',
     title: 'Track Your Order | Express Carpets & Upholstery',
     description:

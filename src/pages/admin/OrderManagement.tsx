@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader, DataTable, StatusBadge, SearchInput, ExportButton } from '@/components/shared';
@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Package, History, Plus, Phone, MessageSquare, Store, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { getOrders, bulkUpdateOrderStatus, trackOrder, createOrder } from '@/services/orderService';
+import { getOrders, bulkUpdateOrderStatus, createOrder } from '@/services/orderService';
 import { getDrivers } from '@/services/driverService';
 import { assignDriverToOrder } from '@/services/orderService';
 import { Order, OrderSource } from '@/types';
@@ -22,7 +22,7 @@ import {
 import { OrderTimeline } from '@/components/admin/OrderTimeline';
 import { getOrderStatusBadgeKey } from '@/constants/orderStatus';
 import { useActiveZones } from '@/hooks/useZones';
-import { PRICING, calculateItemPrice } from '@/services/orderService';
+import { toLocalDateString } from '@/lib/localDate';
 
 const STATUS_OPTIONS = [
   { value: '1', label: 'Pending' },
@@ -105,6 +105,7 @@ export const OrderManagement = () => {
   const [timelineOrder, setTimelineOrder] = useState<Order | null>(null);
   const [createDialogSource, setCreateDialogSource] = useState<OrderSource | null>(null);
   const [createForm, setCreateForm] = useState<NewOrderForm>(emptyForm());
+  const createRequest = useRef(crypto.randomUUID());
   const [isCreating, setIsCreating] = useState(false);
 
   const { data: activeZones = [] } = useActiveZones();
@@ -145,11 +146,7 @@ export const OrderManagement = () => {
   });
 
   const assignMutation = useMutation({
-    mutationFn: ({ orderId, driverId }: { orderId: string; driverId: string }) => {
-      const driver = drivers.find((d) => d.id === driverId);
-      if (!driver) throw new Error('Driver not found');
-      return assignDriverToOrder(orderId, driverId, driver.name, driver.phone);
-    },
+    mutationFn: ({ orderId, driverId }: { orderId: string; driverId: string }) => assignDriverToOrder(orderId, driverId),
     onSuccess: (data) => {
       if (data.success) {
         toast.success('Driver assigned successfully');
@@ -167,21 +164,12 @@ export const OrderManagement = () => {
   const handleTrackOrder = async () => {
     const code = trackingCodeInput.trim();
     if (!code) { toast.error('Please enter a tracking code'); return; }
-    const trackingCodeRegex = /^EW-\d{4}-\d{5}$/i;
-    if (!trackingCodeRegex.test(code)) {
-      toast.error('Invalid tracking code format', { description: 'Format: EW-YYYY-NNNNN' });
-      return;
-    }
     setTrackLoading(true);
     setTrackedOrder(null);
     try {
-      const result = await trackOrder(code);
-      if (result.success && result.order) {
-        setTrackedOrder(result.order);
-        toast.success('Order found!');
-      } else {
-        toast.error(result.error || 'Order not found');
-      }
+      const found = await getOrders({ search: code, page: 1, limit: 1 });
+      if (found.data[0]) setTrackedOrder(found.data[0]);
+      else toast.error('Order not found');
     } catch {
       toast.error('Failed to track order');
     } finally {
@@ -227,50 +215,27 @@ export const OrderManagement = () => {
 
     setIsCreating(true);
     try {
-      const pricedItems = validItems.map((i) => {
-        const l = parseFloat(i.lengthInches);
-        const w = parseFloat(i.widthInches);
-        const calc = calculateItemPrice(i.itemType, l, w, i.quantity);
-        return {
-          name: i.name,
-          itemType: i.itemType,
-          quantity: i.quantity,
-          lengthInches: l,
-          widthInches: w,
-          pricePerSqInch: calc.pricePerSqInch,
-          unitPrice: calc.unitPrice,
-          totalPrice: calc.totalPrice,
-        };
-      });
-
-      const subtotal = pricedItems.reduce((s, i) => s + i.totalPrice, 0);
-      const zone = activeZones.find((z) => z.name === createForm.zone);
-      const deliveryFee = zone?.base_delivery_fee ?? 300;
-      const vat = Math.round((subtotal + deliveryFee) * PRICING.vatRate);
-      const total = subtotal + deliveryFee + vat;
-
-      // Walk-ins are already at the facility — use today's date as pickup
-      const today = new Date().toISOString().split('T')[0];
-
       const result = await createOrder({
-        customerId: 'admin-created',
-        customerName: createForm.customerName,
-        customerPhone: createForm.customerPhone || undefined,
+        items: validItems.map((item) => ({
+          name: item.name.trim(),
+          itemType: item.itemType,
+          quantity: item.quantity,
+          lengthInches: parseFloat(item.lengthInches),
+          widthInches: parseFloat(item.widthInches),
+        })),
         zone: createForm.zone,
-        pickupAddress: createForm.pickupAddress,
-        pickupDate: today,
-        items: pricedItems,
-        subtotal,
-        deliveryFee,
-        vat,
-        total,
+        pickupAddress: createForm.pickupAddress.trim(),
+        pickupDate: toLocalDateString(new Date())!,
         notes: createForm.notes || undefined,
+        customerName: createForm.customerName.trim(),
+        customerPhone: createForm.customerPhone || undefined,
         orderSource: createDialogSource,
-        skipServerPricing: true,
+        requestId: createRequest.current,
       });
 
       if (result.success) {
         toast.success(`${createDialogSource === 'walkin' ? 'Walk-in' : 'Order'} created — ${result.order?.trackingCode}`);
+        createRequest.current = crypto.randomUUID();
         setCreateDialogSource(null);
         setCreateForm(emptyForm());
         qc.invalidateQueries({ queryKey: ['admin', 'orders'] });
@@ -606,7 +571,7 @@ export const OrderManagement = () => {
           <div className="space-y-4 py-4">
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
-                placeholder="Enter tracking code (e.g., EW-2026-12345)"
+                placeholder="Enter tracking code (starts with EW)"
                 value={trackingCodeInput}
                 onChange={(e) => setTrackingCodeInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleTrackOrder(); }}

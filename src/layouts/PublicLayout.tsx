@@ -5,26 +5,16 @@ import Footer from '@/components/layout/Footer';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import WhatsAppFloat from '@/components/shared/WhatsAppFloat';
 
-/** Scrolls to the hash target after navigation */
-function ScrollToHash() {
-  const { hash, pathname } = useLocation();
-
-  useEffect(() => {
-    if (!hash) return;
-    // Small delay so the DOM has rendered after route change
-    const timer = setTimeout(() => {
-      const el = document.querySelector(hash);
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
-    return () => clearTimeout(timer);
-  }, [hash, pathname]);
-
+/** A new page starts at its top. */
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return null;
 }
 
 const PublicLayout = () => (
   <div className="min-h-screen flex flex-col">
-    <ScrollToHash />
+    <ScrollToTop />
     <Header />
     <main className="flex-1">
       <ErrorBoundary fullPage={true} showHomeButton={true} fallbackTitle="Page Error">

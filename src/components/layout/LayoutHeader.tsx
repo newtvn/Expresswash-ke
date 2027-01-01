@@ -21,7 +21,7 @@ export function LayoutHeader({ subtitle, className = '' }: LayoutHeaderProps) {
   const handleLogout = async () => {
     await signOut();
     clearAuth();
-    navigate('/auth/signin');
+    navigate('/sign-in');
   };
 
   return (

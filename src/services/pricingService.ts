@@ -21,6 +21,8 @@ export interface PricingConfig {
   };
   vatRate: number;
   minimumOrder: number;
+  /** Added when the customer picks express. 500 when not set. */
+  expressFee?: number;
 }
 
 export interface PricingConfigResponse {
@@ -62,6 +64,10 @@ export function validatePricingConfig(config: PricingConfig): { valid: boolean; 
   // Validate VAT rate
   if (config.vatRate < MIN_VAT_RATE || config.vatRate > MAX_VAT_RATE) {
     errors.push(`VAT rate must be between ${MIN_VAT_RATE * 100}% and ${MAX_VAT_RATE * 100}%`);
+  }
+
+  if (config.expressFee !== undefined && !(config.expressFee >= 0 && config.expressFee <= 10000)) {
+    errors.push('The express fee must be between 0 and 10,000 KES');
   }
 
   // Validate minimum order

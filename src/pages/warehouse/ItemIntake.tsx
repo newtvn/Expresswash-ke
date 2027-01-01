@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader, DataTable, KPICard } from '@/components/shared';
 import type { Column } from '@/components/shared';
@@ -13,8 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { Package, Clock, ClipboardList, Plus, Loader2, Camera, X, Search, MapPin, User } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
-import { getIntakeQueuePage, getIntakeQueueStats } from '@/services/warehouseService';
+import { getIntakeQueuePage, getIntakeQueueStats, takeInItem } from '@/services/warehouseService';
 import { supabase } from '@/lib/supabase';
 import { IntakeItem } from '@/types';
 
@@ -28,23 +28,29 @@ interface OrderResult {
   order_items: { name: string; item_type: string; quantity: number }[];
 }
 
+const ITEM_TYPES = ['Carpet', 'Rug', 'Curtain', 'Sofa', 'Mattress', 'Pillow', 'Chair', 'Duvet', 'Other'];
+const ORDER_FIELDS = 'id, tracking_code, customer_name, zone, service_type, notes, order_items(name, item_type, quantity)';
+const EMPTY_FORM = {
+  orderId: '',
+  orderNumber: '',
+  customerName: '',
+  itemName: '',
+  itemType: '',
+  quantity: 1,
+  conditionNotes: '',
+  warehouseLocation: '',
+};
+
 export const ItemIntake = () => {
-  const { user } = useAuth();
+  const { order: orderCode } = useParams();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
-  const [form, setForm] = useState({
-    orderId: '',
-    orderNumber: '',
-    customerName: '',
-    itemName: '',
-    itemType: '',
-    quantity: 1,
-    conditionNotes: '',
-    warehouseLocation: '',
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [itemsLeft, setItemsLeft] = useState(0);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -104,8 +110,9 @@ export const ItemIntake = () => {
     try {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, tracking_code, customer_name, zone, service_type, notes, order_items(name, item_type, quantity)')
+        .select(ORDER_FIELDS)
         .or(`tracking_code.ilike.%${query}%,customer_name.ilike.%${query}%`)
+        .lte('status', 8)
         .order('created_at', { ascending: false })
         .limit(8);
 
@@ -121,35 +128,61 @@ export const ItemIntake = () => {
   const handleSearchInput = (value: string) => {
     setSearchQuery(value);
     setSelectedOrder(null);
-    setForm((prev) => ({ ...prev, orderId: '', orderNumber: '', customerName: '' }));
-
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => searchOrders(value), 300);
   };
 
-  const selectOrder = (order: OrderResult) => {
+  /** Fills in the next item of the order that has not been logged yet. */
+  const showOrder = useCallback(async (order: OrderResult) => {
     setSelectedOrder(order);
     setSearchQuery(order.tracking_code);
     setShowDropdown(false);
-
-    // Auto-fill from order + first order item if available
-    const firstItem = order.order_items[0];
-    setForm((prev) => ({
-      ...prev,
+    const { data: logged } = await supabase.from('warehouse_intake').select('item_name, quantity').eq('order_id', order.id);
+    const done = [...(logged ?? [])];
+    const open = order.order_items.filter((item) => {
+      const at = done.findIndex((row) => row.item_name.toLowerCase() === item.name.toLowerCase());
+      if (at >= 0) done.splice(at, 1);
+      return at < 0;
+    });
+    setItemsLeft(open.length);
+    const next = open[0];
+    setForm({
       orderId: order.id,
       orderNumber: order.tracking_code,
       customerName: order.customer_name ?? '',
-      itemName: firstItem?.name ?? prev.itemName,
-      itemType: firstItem?.item_type ?? prev.itemType,
-      quantity: firstItem?.quantity ?? prev.quantity,
-    }));
+      itemName: next?.name ?? '',
+      itemType: ITEM_TYPES.find((type) => type.toLowerCase() === next?.item_type?.toLowerCase()) ?? (next ? 'Other' : ''),
+      quantity: next?.quantity ?? 1,
+      conditionNotes: '',
+      warehouseLocation: '',
+    });
+    return open.length;
+  }, []);
+
+  useEffect(() => {
+    if (!orderCode) { setSelectedOrder(null); setSearchQuery(''); setForm(EMPTY_FORM); return; }
+    let current = true;
+    void supabase
+      .from('orders')
+      .select(ORDER_FIELDS)
+      .ilike('tracking_code', orderCode)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!current) return;
+        if (data) void showOrder(data as OrderResult);
+        else toast.error(`Order ${orderCode} was not found`);
+      });
+    return () => { current = false; };
+  }, [orderCode, showOrder]);
+
+  const selectOrder = (order: OrderResult) => {
+    setShowDropdown(false);
+    navigate(`/warehouse/intake/${order.tracking_code}`);
   };
 
   const clearOrder = () => {
-    setSelectedOrder(null);
-    setSearchQuery('');
     setSearchResults([]);
-    setForm((prev) => ({ ...prev, orderId: '', orderNumber: '', customerName: '' }));
+    navigate('/warehouse/intake');
   };
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -189,7 +222,7 @@ export const ItemIntake = () => {
   };
 
   const handleSubmitIntake = async () => {
-    if (!form.orderNumber || !form.customerName || !form.itemName || !form.itemType) {
+    if (!form.orderNumber || !form.itemName || !form.itemType) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -201,49 +234,26 @@ export const ItemIntake = () => {
     setSubmitting(true);
     try {
       const imageUrl = await uploadImage();
-      const { data: intake, error } = await supabase.from('warehouse_intake').insert({
-        order_id: form.orderId,
-        order_number: form.orderNumber,
-        customer_name: form.customerName,
-        item_name: form.itemName,
-        item_type: form.itemType,
+      await takeInItem({
+        orderId: form.orderId,
+        name: form.itemName,
+        type: form.itemType,
         quantity: form.quantity,
-        condition_notes: form.conditionNotes || null,
-        warehouse_location: form.warehouseLocation || null,
-        received_at: new Date().toISOString(),
-        received_by: user?.name ?? 'Warehouse Staff',
-        image_url: imageUrl,
-      }).select('id').single();
-      if (error || !intake) {
-        toast.error('Failed to log intake: ' + (error?.message ?? 'No intake record returned'));
+        notes: form.conditionNotes,
+        location: form.warehouseLocation,
+        imageUrl,
+      });
+      clearImage();
+      qc.invalidateQueries({ queryKey: ['warehouse'] });
+      const left = selectedOrder ? await showOrder(selectedOrder) : 0;
+      if (left > 0) {
+        toast.success(`${form.itemName} logged. ${left} more in this order.`);
       } else {
-        const { error: processingError } = await supabase.from('warehouse_processing').insert({
-          order_id: form.orderId,
-          order_number: form.orderNumber,
-          customer_name: form.customerName,
-          item_name: form.itemName,
-          item_type: form.itemType,
-          quantity: form.quantity,
-          stage: 'intake',
-          warehouse_location: form.warehouseLocation || 'Unassigned',
-          started_at: new Date().toISOString(),
-        });
-        if (processingError) {
-          // Avoid leaving an intake record that can never enter processing.
-          await supabase.from('warehouse_intake').delete().eq('id', intake.id);
-          toast.error('Failed to create processing record: ' + processingError.message);
-          return;
-        }
-
-        // Intake does not change order status: the driver already advanced the
-        // order to PICKED_UP (5). Starting washing advances it to processing.
-        toast.success(`Item logged: ${form.itemName} for ${form.orderNumber}`);
-        setForm({ orderId: '', orderNumber: '', customerName: '', itemName: '', itemType: '', quantity: 1, conditionNotes: '', warehouseLocation: '' });
-        clearImage();
-        clearOrder();
-        qc.invalidateQueries({ queryKey: ['warehouse', 'intake'] });
-        qc.invalidateQueries({ queryKey: ['warehouse', 'processing'] });
+        toast.success(`${form.itemName} logged. Order ${form.orderNumber} is complete.`);
+        navigate('/warehouse/intake');
       }
+    } catch (error) {
+      toast.error((error as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -386,7 +396,7 @@ export const ItemIntake = () => {
               <Select value={form.itemType} onValueChange={(v) => setForm({ ...form, itemType: v })}>
                 <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                 <SelectContent>
-                  {['Carpet', 'Rug', 'Curtain', 'Sofa', 'Mattress', 'Pillow', 'Chair', 'Duvet', 'Other'].map((t) => (
+                  {ITEM_TYPES.map((t) => (
                     <SelectItem key={t} value={t}>{t}</SelectItem>
                   ))}
                 </SelectContent>
@@ -445,7 +455,7 @@ export const ItemIntake = () => {
             <Separator />
             <Button className="w-full" onClick={handleSubmitIntake} disabled={submitting || !form.orderId}>
               {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ClipboardList className="mr-2 h-4 w-4" />}
-              {submitting ? 'Logging...' : 'Log Intake'}
+              {submitting ? 'Logging...' : itemsLeft > 1 ? `Log item (${itemsLeft} left)` : 'Log item'}
             </Button>
           </CardContent>
         </Card>

@@ -23,6 +23,9 @@ import {
   BookOpen,
   ScanLine,
   Percent,
+  Banknote,
+  ClipboardList,
+  MapPin,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -61,7 +64,10 @@ const navGroups = [
     items: [
       { title: 'Users', href: '/admin/users', icon: Users },
       { title: 'Orders', href: '/admin/orders', icon: Package },
+      { title: 'New orders', href: '/admin/quotes', icon: ClipboardList },
       { title: 'Drivers', href: '/admin/drivers', icon: Truck },
+      { title: 'Live drivers', href: '/admin/drivers/live', icon: MapPin },
+      { title: 'Cash from drivers', href: '/admin/cash', icon: Banknote },
     ],
   },
   {
@@ -122,7 +128,7 @@ export function AdminSidebar() {
   const handleLogout = async () => {
     await signOut();
     clearAuth();
-    navigate('/auth/signin');
+    navigate('/sign-in');
   };
 
   const getInitials = (name: string) => {
@@ -162,7 +168,9 @@ export function AdminSidebar() {
                   const isActive =
                     item.href === '/admin/dashboard'
                       ? location.pathname === '/admin/dashboard' || location.pathname === '/admin'
-                      : location.pathname.startsWith(item.href);
+                      : item.href === '/admin/drivers'
+                        ? location.pathname.startsWith(item.href) && location.pathname !== '/admin/drivers/live'
+                        : location.pathname.startsWith(item.href);
 
                   return (
                     <SidebarMenuItem key={item.title}>

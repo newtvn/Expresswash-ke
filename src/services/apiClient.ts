@@ -50,7 +50,7 @@ class ApiClient {
       // Reset flag after 5s so future 401s (e.g. after manual navigation back) still redirect
       setTimeout(() => { this.redirectingOn401 = false; }, 5000);
       useAuthStore.getState().clearAuth();
-      window.location.href = '/auth/signin';
+      window.location.href = '/sign-in';
       throw new Error('Session expired');
     }
 

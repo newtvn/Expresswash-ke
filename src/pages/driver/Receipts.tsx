@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Camera, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,7 +14,11 @@ import { PAID_WITH, RECEIPT_CATEGORIES, getMyReceipts, getReceipt, type ExpenseR
 const money = (value: number) => `KES ${value.toLocaleString()}`;
 const badge = (receipt: ExpenseReceipt) =>
   receipt.status === 'waiting' ? 'pending' : receipt.status === 'declined' ? 'rejected' : 'approved';
-const back = <Button variant="ghost" size="sm" asChild><Link to="/driver/receipts"><ArrowLeft className="mr-2 h-4 w-4" /> Receipts</Link></Button>;
+const Back = () => (
+  <Button variant="ghost" size="sm" asChild>
+    <Link to={useLocation().pathname.startsWith('/admin') ? '/admin/receipts' : '/driver/receipts'}><ArrowLeft className="mr-2 h-4 w-4" /> Receipts</Link>
+  </Button>
+);
 
 export const Receipts = () => {
   const { user } = useAuth();
@@ -56,7 +60,7 @@ export const NewReceipt = () => {
   if (!user) return null;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      {back}
+      <Back />
       <PageHeader title="Add a receipt" description="Take a photo. We fill in the rest and you check it." />
       <ReceiptForm
         userId={user.id}
@@ -76,7 +80,7 @@ export const ReceiptDetails = () => {
   const { receipt: id = '' } = useParams<{ receipt: string }>();
   const { data: receipt, isPending } = useQuery({ queryKey: ['driver', 'receipt', id], queryFn: () => getReceipt(id) });
   if (isPending) return <Skeleton className="mx-auto h-96 max-w-2xl rounded-xl" />;
-  if (!receipt) return <div className="space-y-4 py-10 text-center"><p>We could not find this receipt.</p>{back}</div>;
+  if (!receipt) return <div className="space-y-4 py-10 text-center"><p>We could not find this receipt.</p><Back /></div>;
   const rows: [string, string | undefined][] = [
     ['For', RECEIPT_CATEGORIES[receipt.category]],
     ['Shop or station', receipt.supplier],
@@ -84,7 +88,7 @@ export const ReceiptDetails = () => {
     ['Date', receipt.receiptDate],
     ['Litres', receipt.litres?.toLocaleString()],
     ['Number plate', receipt.vehiclePlate],
-    ['Odometer', receipt.odometer && `${receipt.odometer.toLocaleString()} km`],
+    ['Odometer', receipt.odometer ? `${receipt.odometer.toLocaleString()} km` : undefined],
     ['Paid with', PAID_WITH[receipt.paidWith]],
     ['Paid back', receipt.paidWith === 'own_money' && receipt.status === 'approved'
       ? receipt.reimbursedAt ? new Date(receipt.reimbursedAt).toLocaleDateString('en-KE', { dateStyle: 'medium' }) : 'Not yet' : undefined],
@@ -92,7 +96,7 @@ export const ReceiptDetails = () => {
   ];
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      {back}
+      <Back />
       <Card>
         <CardContent className="space-y-4 pt-6">
           <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">{money(receipt.amount)}</h1><StatusBadge status={badge(receipt)} /></div>
