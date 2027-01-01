@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
-import { Smartphone, Wallet, CreditCard, Building2, QrCode } from 'lucide-react';
+import { Smartphone, Wallet, CreditCard, Building2, QrCode } from '@/components/icons';
 import type { PaymentMethod } from '@/types/payment';
 import { isValidPhoneNumber, formatPhoneNumber } from '@/services/paymentService';
 

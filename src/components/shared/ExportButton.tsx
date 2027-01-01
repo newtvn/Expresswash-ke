@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Download } from 'lucide-react';
+import { Download } from '@/components/icons';
 import { exportToCSV } from '@/utils/exportUtils';
 
 interface ExportButtonProps<T extends Record<string, unknown>> {

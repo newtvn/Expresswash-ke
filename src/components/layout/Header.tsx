@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { AnimatedButton } from "@/components/ui/animated-button";
-import { Clock, LayoutDashboard, Phone, Smartphone } from "lucide-react";
+import { Clock, LayoutDashboard, Phone, Smartphone } from "@/components/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuthStore } from "@/stores/authStore";
 import { getDefaultRouteForRole } from "@/config/permissions";

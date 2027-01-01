@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Camera, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronRight } from '@/components/icons';
 import { toast } from 'sonner';
 import { ReceiptForm } from '@/components/receipts/ReceiptForm';
 import { ReceiptPhoto } from '@/components/receipts/ReceiptPhoto';

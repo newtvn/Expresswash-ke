@@ -12,7 +12,7 @@ import {
   Send,
   CheckCircle2,
   Loader2,
-} from "lucide-react";
+} from "@/components/icons";
 import { COMPANY_INFO } from "@/config/constants";
 import { toast } from "sonner";
 import { useSEO } from "@/hooks/useSEO";

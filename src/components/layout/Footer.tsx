@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { MapPin, Phone, Mail, ShieldCheck } from "lucide-react";
+import { MapPin, Phone, Mail, ShieldCheck } from "@/components/icons";
 import Logo from "@/components/shared/Logo";
 
 const Footer = () => {

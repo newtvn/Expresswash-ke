@@ -15,7 +15,7 @@ import {
   Loader2,
   Navigation,
   ClipboardCheck,
-} from 'lucide-react';
+} from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import {

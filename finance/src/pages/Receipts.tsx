@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { AlertTriangle, Camera } from 'lucide-react';
+import { AlertTriangle, Camera } from '@/components/icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ReceiptForm } from '@/components/receipts/ReceiptForm';

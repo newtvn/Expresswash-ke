@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '@/components/icons';
 import { businessName, day, kes, monthName, useBusiness, useRpc } from '../lib';
 import { BrandBand, BusinessName, Empty, Load, Page, Section, Tile, Tiles } from '../ui';
 import type { HomeRow } from '../types';

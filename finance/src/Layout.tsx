@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowUpRight, Bell, BookOpen, CalendarCheck, CheckCheck, FileBarChart, HandCoins, History, Home, LogOut, Menu, Scale, Settings, Users } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Bell, BookOpen, CalendarCheck, CheckCheck, FileBarChart, HandCoins, History, Home, LogOut, Menu, Scale, Settings, Users } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';

@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Send, Bell, History, Eye, Search } from 'lucide-react';
+import { Send, Bell, History, Eye, Search } from '@/components/icons';
 import {
   getTemplates,
   sendNotification,

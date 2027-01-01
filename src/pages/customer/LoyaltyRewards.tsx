@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Gift, Star, ArrowUpRight } from 'lucide-react';
+import { Gift, Star, ArrowUpRight } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { getLoyaltyAccount, getLoyaltyTransactions, getRewards, redeemReward } from '@/services/loyaltyService';
 

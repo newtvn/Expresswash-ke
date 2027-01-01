@@ -27,7 +27,7 @@ import {
   RotateCcw,
   Star,
   XCircle,
-} from 'lucide-react';
+} from '@/components/icons';
 import { cn } from '@/lib/utils';
 
 const statusToLabel = (status: number): string => {

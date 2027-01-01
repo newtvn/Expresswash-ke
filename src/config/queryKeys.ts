@@ -31,6 +31,7 @@ export const queryKeys = {
   audit: {
     all: ['audit'] as const,
     logs: (filters: Record<string, unknown>) => [...queryKeys.audit.all, 'logs', filters] as const,
+    signIns: (filters: Record<string, unknown>) => [...queryKeys.audit.all, 'sign-ins', filters] as const,
     systemLogs: (filters: Record<string, unknown>) => [...queryKeys.audit.all, 'system', filters] as const,
   },
   communications: {

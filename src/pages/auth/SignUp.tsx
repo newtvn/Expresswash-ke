@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Mail, Lock, User, Eye, EyeOff, Phone, AlertCircle, Gift } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Phone, AlertCircle, Gift } from '@/components/icons';
 import { AuthLayout, SocialAuthButtons } from '@/components/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/config/routes';

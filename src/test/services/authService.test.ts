@@ -72,6 +72,17 @@ describe('authService', () => {
       expect(result.success).toBe(false);
       expect(result.error).toBe('Invalid login credentials');
     });
+
+    it('says so when the sign-in service does not answer', async () => {
+      mockSupabase.auth.signInWithPassword.mockResolvedValue({
+        data: { user: null, session: null },
+        error: { name: 'AuthRetryableFetchError', message: '{}', status: 503 },
+      });
+
+      const result = await signIn({ email: 'test@example.com', password: 'password123' });
+
+      expect(result.error).toMatch(/cannot reach the sign-in service/);
+    });
   });
 
   describe('signOut', () => {

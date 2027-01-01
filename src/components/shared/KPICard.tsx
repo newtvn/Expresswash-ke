@@ -1,5 +1,5 @@
 import { Card, CardContent } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Minus, LucideIcon } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, AppIcon } from '@/components/icons';
 import { cn } from '@/lib/utils';
 
 interface KPICardProps {
@@ -8,7 +8,7 @@ interface KPICardProps {
   change?: number;
   changeDirection?: 'up' | 'down' | 'flat';
   format?: 'number' | 'currency' | 'percentage' | 'decimal';
-  icon?: LucideIcon;
+  icon?: AppIcon;
   className?: string;
   onClick?: () => void;
 }

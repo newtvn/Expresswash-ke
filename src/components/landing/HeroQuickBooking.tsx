@@ -1,9 +1,10 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, ChevronDown } from 'lucide-react';
+import { CalendarDays } from '@/components/icons';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { AnimatedButton } from '@/components/ui/animated-button';
+import { OptionSelect } from '@/components/ui/option-select';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ROUTES } from '@/config/routes';
@@ -41,14 +42,7 @@ const BookingField = ({ label, children }: BookingFieldProps) => (
 );
 
 const controlClassName =
-  'mt-0.5 w-full cursor-pointer appearance-none bg-transparent pr-6 text-[15px] font-semibold outline-none focus:outline-none focus-visible:outline-none disabled:cursor-wait disabled:text-slate-400';
-
-const FieldChevron = () => (
-  <ChevronDown
-    className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-    aria-hidden="true"
-  />
-);
+  'mt-0.5 h-auto border-0 bg-transparent p-0 text-[15px] font-semibold text-slate-800 focus-visible:ring-0 disabled:cursor-wait';
 
 // Hand-drawn arrow nudging the eye from the "Book in 60 Seconds" label to the first field.
 const CurvedArrow = () => (
@@ -155,41 +149,29 @@ export const HeroQuickBooking = () => {
           </div>
 
           <BookingField label="Service">
-            <select
+            <OptionSelect
               name="service"
               value={selection.service}
-              onChange={(event) => updateSelection('service', event.target.value)}
-              className={`${controlClassName} text-slate-800`}
+              onValue={(value) => updateSelection('service', value)}
+              className={controlClassName}
               aria-label="Service"
               required
-            >
-              {QUICK_BOOKING_SERVICES.map((service) => (
-                <option key={service.value} value={service.value}>
-                  {service.label}
-                </option>
-              ))}
-            </select>
-            <FieldChevron />
+              options={[...QUICK_BOOKING_SERVICES]}
+            />
           </BookingField>
 
           <BookingField label="Location">
-            <select
+            <OptionSelect
               name="zone"
               value={selection.zone}
-              onChange={(event) => updateSelection('zone', event.target.value)}
-              className={`${controlClassName} ${selection.zone ? 'text-slate-800' : 'text-slate-400'}`}
+              onValue={(value) => updateSelection('zone', value)}
+              className={`${controlClassName} data-[placeholder]:font-normal data-[placeholder]:text-slate-400`}
               aria-label="Location"
               disabled={zonesLoading}
               required
-            >
-              <option value="">{zonesLoading ? 'Loading areas…' : 'Select your area'}</option>
-              {sortedZones.map((zone) => (
-                <option key={zone.id} value={zone.name}>
-                  {zone.name}
-                </option>
-              ))}
-            </select>
-            <FieldChevron />
+              placeholder={zonesLoading ? 'Loading areas…' : 'Select your area'}
+              options={sortedZones.map((zone) => ({ value: zone.name, label: zone.name }))}
+            />
           </BookingField>
 
           <BookingField label="Preferred Date">

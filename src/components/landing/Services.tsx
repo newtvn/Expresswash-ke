@@ -5,7 +5,7 @@ import {
   Mail,
   LogIn,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { useAuthStore } from "@/stores/authStore";
 import { ServiceEdgeRings, ServiceMotionStyles } from "./ServiceEdgeRings";
 import { services, type ServiceDefinition } from "./servicesData";

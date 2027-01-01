@@ -27,7 +27,7 @@
   --side-badge: hsl(0 0% 90%);
   --side-badge-text: #1a1a1a;
 }
-/* Expresswash: blue #007AF4, navy #0E2F60, Outfit. */
+/* Expresswash: blue #007AF4, navy #0E2F60, Google Sans. */
 :root[data-brand="expresswash"] {
   --foreground: 216 75% 22%;
   --card-foreground: 216 75% 22%;
@@ -43,7 +43,7 @@
   --border: 213 35% 88%;
   --input: 213 25% 70%;
   --brand: #007AF4;
-  --text-font: "TT Fors", Outfit, system-ui, sans-serif;
+  --text-font: "Google Sans", system-ui, sans-serif;
   --side: #fff;
   --side-line: hsl(213 35% 88%);
   --side-hover: hsl(210 100% 95%);
@@ -87,7 +87,7 @@ button, input, select, textarea { font-family: inherit; }
 .side .font-sans { font-family: var(--text-font); }
 
 /* A business's name in its own headline font, on any page. */
-.brand-band[data-brand="expresswash"], .brand-name[data-brand="expresswash"] { --head-font: "TT Fors", Outfit, system-ui, sans-serif; }
+.brand-band[data-brand="expresswash"], .brand-name[data-brand="expresswash"] { --head-font: "Google Sans", system-ui, sans-serif; }
 .brand-band[data-brand="goalhub"], .brand-name[data-brand="goalhub"] { --head-font: "Berlin Sans", Cabin, Manrope, system-ui, sans-serif; }
 .brand-name { font-family: var(--head-font); font-weight: 700; }
 
@@ -103,7 +103,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 /* Sign in: Expresswash's blue above, Goalhub's floodlit pitch below, with no line between them. */
-.sign-in { --head-font: "TT Fors", Outfit, system-ui, sans-serif; position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(165deg, #0E2F60 20%, #0A2440 50%, #06180F 80%); }
+.sign-in { --head-font: "Google Sans", system-ui, sans-serif; position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(165deg, #0E2F60 20%, #0A2440 50%, #06180F 80%); }
 .sign-in-photo { position: absolute; inset: 0; z-index: -1; background-size: cover; animation: sign-in-photo 1.8s cubic-bezier(.2, .7, .2, 1) both; }
 .sign-in-expresswash {
   background-image: linear-gradient(100deg, rgb(14 47 96 / .72), rgb(0 90 200 / .6)), url("/brand/sign-in-expresswash.jpg");

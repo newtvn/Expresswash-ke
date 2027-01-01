@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Phone } from 'lucide-react';
+import { Loader2, Phone } from '@/components/icons';
 import { toast } from 'sonner';
 import { CollectCash } from '@/components/driver/CollectCash';
 import { KPICard, PageHeader, StatusBadge } from '@/components/shared';

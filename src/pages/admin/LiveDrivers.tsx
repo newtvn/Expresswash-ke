@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Phone, Truck } from 'lucide-react';
+import { Phone, Truck } from '@/components/icons';
 import { EmptyState, PageHeader } from '@/components/shared';
 import { LiveMap } from '@/components/shared/LiveMap';
 import { Button } from '@/components/ui/button';

@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { Calendar as CalendarIcon, Plus, Trash2, Sparkles } from 'lucide-react';
+import { Calendar as CalendarIcon, Plus, Trash2, Sparkles } from '@/components/icons';
 import { toast } from 'sonner';
 import { getHolidays, addHoliday, deleteHoliday, initializeKenyanHolidays } from '@/services/holidayService';
 import { useAuth } from '@/hooks/useAuth';

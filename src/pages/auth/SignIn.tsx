@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, AlertCircle } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { AuthLayout, SocialAuthButtons } from '@/components/auth';
 import { ROUTES } from '@/config/routes';

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, Share, X } from 'lucide-react';
+import { Download, Share, X } from '@/components/icons';
 
 const DISMISS_KEY = 'pwa-install-dismissed';
 const DISMISS_DAYS = 7;

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Lock } from 'lucide-react';
+import { Lock } from '@/components/icons';
 import { AuthLayout } from '@/components/auth';
 import { ROUTES } from '@/config/routes';
 import { toast } from 'sonner';

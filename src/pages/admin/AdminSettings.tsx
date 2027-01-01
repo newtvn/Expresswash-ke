@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
-import { Settings, Shield } from 'lucide-react';
+import { Settings, Shield } from '@/components/icons';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { UserRole } from '@/types';

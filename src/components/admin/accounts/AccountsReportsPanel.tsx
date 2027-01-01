@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Info } from 'lucide-react';
+import { Info } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';

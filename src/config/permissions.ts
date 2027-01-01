@@ -27,6 +27,7 @@ export const ADMIN_PERMISSIONS: Record<string, UserRole[]> = {
   'admin.inventory': [UserRole.ADMIN, UserRole.SUPER_ADMIN],
   'admin.communications': [UserRole.ADMIN, UserRole.SUPER_ADMIN],
   'admin.system-config': [UserRole.SUPER_ADMIN],
+  'admin.sign-ins': [UserRole.ADMIN, UserRole.SUPER_ADMIN],
   'admin.audit-logs': [UserRole.ADMIN, UserRole.SUPER_ADMIN],
   'admin.system-logs': [UserRole.SUPER_ADMIN],
 };

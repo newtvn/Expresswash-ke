@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, ArrowRight, CreditCard, Loader2, LocateFixed, MapPin, Package, Plus, RotateCcw, Trash2,
-} from 'lucide-react';
+} from '@/components/icons';
 import { toast } from 'sonner';
 import { PageHeader, LocationPickerModal } from '@/components/shared';
 import { Button } from '@/components/ui/button';

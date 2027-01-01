@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { Banknote, Home, PackagePlus, Receipt, Truck } from 'lucide-react';
+import { Banknote, Home, PackagePlus, Receipt, Truck } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { LayoutHeader } from '@/components/layout/LayoutHeader';

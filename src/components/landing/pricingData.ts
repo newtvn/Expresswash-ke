@@ -1,4 +1,4 @@
-import { Armchair, BedDouble, Layers } from "lucide-react";
+import { Armchair, BedDouble, Layers } from "@/components/icons";
 
 export const carpetRates = [
   { type: "Non-Fluffy (Normal/Express)", pricePerSqFt: 35, pricePerSqMtr: 377 },

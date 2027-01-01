@@ -15,6 +15,7 @@ import {
   MessageSquare,
   Settings,
   Shield,
+  LogIn,
   FileText,
   ChevronUp,
   DollarSign,
@@ -25,7 +26,7 @@ import {
   Banknote,
   ClipboardList,
   MapPin,
-} from 'lucide-react';
+} from '@/components/icons';
 import {
   Sidebar,
   SidebarContent,
@@ -108,6 +109,7 @@ const navGroups = [
       { title: 'Holiday Calendar', href: '/admin/holidays', icon: Calendar },
       { title: 'Service Setup', href: '/admin/system-config', icon: Settings },
       { title: 'Company & Access', href: '/admin/settings', icon: Settings },
+      { title: 'Sign-ins', href: '/admin/sign-ins', icon: LogIn },
       { title: 'Audit Logs', href: '/admin/audit-logs', icon: Shield },
       { title: 'System Logs', href: '/admin/system-logs', icon: FileText },
     ],

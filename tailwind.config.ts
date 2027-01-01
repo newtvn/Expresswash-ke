@@ -15,8 +15,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['TT Fors', 'Outfit', 'DM Sans', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-        brand: ['TT Fors', 'Outfit', 'DM Sans', 'sans-serif'],
+        sans: ['Google Sans', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        brand: ['Google Sans', 'sans-serif'],
+        mono: ['Google Sans Code', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
         border: "hsl(var(--border))",

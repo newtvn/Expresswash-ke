@@ -74,6 +74,7 @@ const Inventory = lazy(() => import('@/pages/admin/Inventory'));
 const Communications = lazy(() => import('@/pages/admin/Communications'));
 const SystemConfig = lazy(() => import('@/pages/admin/SystemConfig'));
 const AuditLogs = lazy(() => import('@/pages/admin/AuditLogs'));
+const SignIns = lazy(() => import('@/pages/admin/SignIns'));
 const SystemLogs = lazy(() => import('@/pages/admin/SystemLogs'));
 const PricingManagement = lazy(() => import('@/pages/admin/PricingManagement'));
 const RequestedQuotes = lazy(() => import('@/pages/admin/RequestedQuotes'));
@@ -256,6 +257,7 @@ const App = () => {
               <Route path="inventory" element={<Inventory />} />
               <Route path="communications" element={<Communications />} />
               <Route path="system-config" element={<SystemConfig />} />
+              <Route path="sign-ins" element={<SignIns />} />
               <Route path="audit-logs" element={<AuditLogs />} />
               <Route path="system-logs" element={<SystemLogs />} />
               <Route path="notifications" element={<NotificationCenter />} />

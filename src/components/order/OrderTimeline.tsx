@@ -1,4 +1,4 @@
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "@/components/icons";
 import { ORDER_STAGES } from "@/config/constants";
 import { isOrderCancelled } from "@/constants/orderStatus";
 

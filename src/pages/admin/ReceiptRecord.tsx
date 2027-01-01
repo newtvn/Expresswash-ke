@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/icons';
 import { ReceiptDetails } from '@/pages/driver/Receipts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

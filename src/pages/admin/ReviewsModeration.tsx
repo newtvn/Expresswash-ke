@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Star, ThumbsUp, ThumbsDown, MessageSquare, TrendingUp, CheckCircle, XCircle } from 'lucide-react';
+import { Star, ThumbsUp, ThumbsDown, MessageSquare, TrendingUp, CheckCircle, XCircle } from '@/components/icons';
 import { toast } from 'sonner';
 import { queryKeys } from '@/config/queryKeys';
 import {

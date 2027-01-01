@@ -9,7 +9,7 @@ import {
   BedDouble,
   ArrowRight,
   CheckCircle2,
-} from "lucide-react";
+} from "@/components/icons";
 import { Link } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 import { useSEO } from "@/hooks/useSEO";

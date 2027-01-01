@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UserPlus, Truck, Star, MapPin, CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { UserPlus, Truck, Star, MapPin, CheckCircle2, Eye, EyeOff } from "@/components/icons";
 import { toast } from "sonner";
 import { getDriverRosterStats, getDriversPage } from "@/services/driverService";
 import { supabase } from "@/lib/supabase";

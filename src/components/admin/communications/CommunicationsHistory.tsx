@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle, Search, XCircle } from 'lucide-react';
+import { CheckCircle, Search, XCircle } from '@/components/icons';
 import { Paginator } from '@/components/shared';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';

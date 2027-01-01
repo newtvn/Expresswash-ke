@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader, DataTable, Paginator, StatusBadge } from '@/components/shared';
 import type { Column } from '@/components/shared';
@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ArrowLeft, Save, X, Edit, Star, ShoppingCart, DollarSign, Award, Copy, ShieldOff, ShieldCheck, CheckCircle, XCircle, Plus, MessageSquare, Download } from 'lucide-react';
+import { ArrowLeft, Save, X, Edit, Star, ShoppingCart, DollarSign, Award, Copy, ShieldOff, ShieldCheck, CheckCircle, XCircle, Plus, MessageSquare, Download } from '@/components/icons';
 import { ConfirmDialog } from '@/components/shared';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -758,6 +758,7 @@ export const UserDetail = () => {
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Last Login</p>
                     <p className="text-sm font-medium">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString('en-KE', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Never'}</p>
+                    <Link to={`/admin/sign-ins?user=${user.id}`} className="text-xs text-primary hover:underline">See sign-ins</Link>
                   </div>
                 </div>
               </CardContent>

@@ -5,11 +5,11 @@ import {
   Layers,
   RectangleHorizontal,
   Sofa,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/icons";
 
 export interface ServiceDefinition {
-  icon: LucideIcon;
+  icon: AppIcon;
   title: string;
   description: string;
 }

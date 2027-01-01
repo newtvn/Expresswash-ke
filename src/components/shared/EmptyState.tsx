@@ -1,8 +1,8 @@
-import { LucideIcon, Inbox } from 'lucide-react';
+import { AppIcon, Inbox } from '@/components/icons';
 import { cn } from '@/lib/utils';
 
 interface EmptyStateProps {
-  icon?: LucideIcon;
+  icon?: AppIcon;
   title: string;
   description?: string;
   children?: React.ReactNode;

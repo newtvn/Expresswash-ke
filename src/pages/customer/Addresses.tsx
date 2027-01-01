@@ -17,7 +17,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { MapPin, Plus, Pencil, Trash2, Home, Building, MoreHorizontal, Loader2 } from 'lucide-react';
+import { MapPin, Plus, Pencil, Trash2, Home, Building, MoreHorizontal, Loader2 } from '@/components/icons';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import {

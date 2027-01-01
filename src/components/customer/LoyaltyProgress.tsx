@@ -1,4 +1,4 @@
-import { Award, Crown, Medal, Star, Info } from 'lucide-react';
+import { Award, Crown, Medal, Star, Info } from '@/components/icons';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';

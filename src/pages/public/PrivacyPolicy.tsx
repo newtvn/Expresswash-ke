@@ -22,7 +22,8 @@ const PrivacyPolicy = () => {
             <p>
               When you use Express Carpets &amp; Upholstery, we collect information you provide directly, including your name, email address,
               phone number, service zone, and pickup/delivery addresses. We also collect order details such as item types,
-              dimensions, and payment information processed through M-Pesa.
+              dimensions, and payment information processed through M-Pesa. Each time you sign in we record the time, your IP
+              address and the type of device, to keep accounts safe. We keep these sign-in records for 12 months.
             </p>
           </section>
 

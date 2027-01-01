@@ -56,6 +56,7 @@ export const ROUTES = {
   ADMIN_INVENTORY: '/admin/inventory',
   ADMIN_COMMUNICATIONS: '/admin/communications',
   ADMIN_SYSTEM_CONFIG: '/admin/system-config',
+  ADMIN_SIGN_INS: '/admin/sign-ins',
   ADMIN_AUDIT_LOGS: '/admin/audit-logs',
   ADMIN_SYSTEM_LOGS: '/admin/system-logs',
   ADMIN_NOTIFICATIONS: '/admin/notifications',
