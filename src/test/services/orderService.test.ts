@@ -68,7 +68,7 @@ describe('orderService', () => {
           return {
             select: vi.fn().mockReturnThis(),
             ilike: vi.fn().mockReturnThis(),
-            single: vi.fn().mockResolvedValue({ data: deliveredOrder, error: null }),
+            maybeSingle: vi.fn().mockResolvedValue({ data: deliveredOrder, error: null }),
           };
         }
         return { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: null, error: null }) };

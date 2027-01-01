@@ -7,37 +7,38 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
-import { Settings, Percent, Users, Plus, Trash2, Shield, Edit2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Settings, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { UserRole } from '@/types';
 
 // ---------- Service helpers ----------
 
-async function fetchVatConfig() {
-  const { data } = await supabase
-    .from('system_config')
-    .select('*')
-    .in('key', ['vat_rate', 'vat_enabled', 'vat_number', 'company_name', 'company_address', 'company_phone', 'company_email']);
-  const config: Record<string, string> = {};
-  (data ?? []).forEach((row) => { config[row.key as string] = row.value as string; });
-  return config;
+const COMPANY_FIELDS = [
+  { key: 'name', label: 'Company name', placeholder: 'Express Carpets Ltd' },
+  { key: 'vat_number', label: 'VAT registration number', placeholder: 'P0512345678X' },
+  { key: 'phone', label: 'Phone', placeholder: '+254 7XX XXX XXX' },
+  { key: 'email', label: 'Email', placeholder: 'info@example.com' },
+  { key: 'address', label: 'Address', placeholder: 'Kitengela, Kajiado County' },
+  { key: 'website', label: 'Website', placeholder: 'www.example.com' },
+];
+
+async function fetchCompany(): Promise<Record<string, string>> {
+  const { data, error } = await supabase.from('system_config').select('config').eq('id', 'company').maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data?.config as Record<string, string>) ?? {};
 }
 
-async function saveVatConfig(updates: Record<string, string>) {
-  const rows = Object.entries(updates).map(([key, value]) => ({ key, value }));
-  for (const row of rows) {
-    const { error } = await supabase
-      .from('system_config')
-      .upsert({ key: row.key, value: row.value }, { onConflict: 'key' });
-    if (error) throw new Error(error.message);
-  }
+async function saveCompany(config: Record<string, string>) {
+  const { error } = await supabase
+    .from('system_config')
+    .upsert({ id: 'company', config, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
 }
 
 async function fetchUsers() {
@@ -62,6 +63,7 @@ const ROLE_OPTIONS = [
   { value: UserRole.CUSTOMER, label: 'Customer' },
   { value: UserRole.DRIVER, label: 'Driver' },
   { value: UserRole.WAREHOUSE_STAFF, label: 'Warehouse Staff' },
+  { value: UserRole.FINANCE, label: 'Finance' },
   { value: UserRole.ADMIN, label: 'Admin' },
   { value: UserRole.SUPER_ADMIN, label: 'Super Admin' },
 ];
@@ -70,6 +72,7 @@ const ROLE_COLORS: Record<string, string> = {
   customer: 'bg-blue-100 text-blue-700',
   driver: 'bg-green-100 text-green-700',
   warehouse_staff: 'bg-purple-100 text-purple-700',
+  finance: 'bg-teal-100 text-teal-700',
   admin: 'bg-orange-100 text-orange-700',
   super_admin: 'bg-red-100 text-red-700',
 };
@@ -82,9 +85,9 @@ export const AdminSettings = () => {
   const [newRole, setNewRole] = useState('');
   const [userSearch, setUserSearch] = useState('');
 
-  const { data: vatConfig = {}, isLoading: vatLoading } = useQuery({
-    queryKey: ['settings', 'vat'],
-    queryFn: fetchVatConfig,
+  const { data: company = {}, isLoading: companyLoading, isError: companyFailed } = useQuery({
+    queryKey: ['settings', 'company'],
+    queryFn: fetchCompany,
   });
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
@@ -93,16 +96,15 @@ export const AdminSettings = () => {
     refetchInterval: 60000,
   });
 
-  const [vatForm, setVatForm] = useState<Record<string, string> | null>(null);
+  const [companyForm, setCompanyForm] = useState<Record<string, string> | null>(null);
+  const companyValues = companyForm ?? company;
 
-  const effectiveVat = vatForm ?? vatConfig;
-
-  const vatMutation = useMutation({
-    mutationFn: saveVatConfig,
-    onSuccess: () => {
-      toast.success('Settings saved');
-      setVatForm(null);
-      qc.invalidateQueries({ queryKey: ['settings', 'vat'] });
+  const companyMutation = useMutation({
+    mutationFn: saveCompany,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['settings', 'company'] });
+      setCompanyForm(null);
+      toast.success('Company details saved');
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -135,113 +137,54 @@ export const AdminSettings = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="VAT & Access" description="Manage tax settings, company billing details, and administrator access" />
+      <PageHeader title="Company & Access" description="Company details on invoices, and who can use the system" />
 
-      <Tabs defaultValue="vat">
+      <Tabs defaultValue="company">
         <TabsList>
-          <TabsTrigger value="vat">VAT & Company</TabsTrigger>
+          <TabsTrigger value="company">Company</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
         </TabsList>
 
-        {/* VAT & Company */}
-        <TabsContent value="vat" className="mt-4 space-y-4">
+        <TabsContent value="company" className="mt-4">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Percent className="h-5 w-5" /> VAT Configuration
+                <Settings className="h-5 w-5" /> Company details
               </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Printed on invoices, receipts and reports. Orders include 16% VAT; VAT registration and returns are in the finance portal.
+              </p>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {vatLoading ? (
+            <CardContent>
+              {companyLoading ? (
                 <p className="text-sm text-muted-foreground">Loading...</p>
+              ) : companyFailed ? (
+                <p role="alert" className="text-sm text-destructive">The details could not be loaded. Refresh the page to try again.</p>
               ) : (
-                <>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium text-sm">VAT Enabled</p>
-                      <p className="text-xs text-muted-foreground">Apply VAT to all invoices and orders</p>
-                    </div>
-                    <Switch
-                      checked={effectiveVat.vat_enabled !== 'false'}
-                      onCheckedChange={(checked) => setVatForm({ ...effectiveVat, vat_enabled: String(checked) })}
-                    />
-                  </div>
-                  <Separator />
+                <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); companyMutation.mutate(companyValues); }}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <Label>VAT Rate (%)</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        value={effectiveVat.vat_rate ?? '16'}
-                        onChange={(e) => setVatForm({ ...effectiveVat, vat_rate: e.target.value })}
-                        placeholder="16"
-                      />
-                    </div>
-                    <div>
-                      <Label>VAT Registration Number</Label>
-                      <Input
-                        value={effectiveVat.vat_number ?? ''}
-                        onChange={(e) => setVatForm({ ...effectiveVat, vat_number: e.target.value })}
-                        placeholder="P0512345678X"
-                      />
-                    </div>
+                    {COMPANY_FIELDS.map((field) => (
+                      <div key={field.key}>
+                        <Label htmlFor={`company-${field.key}`}>{field.label}</Label>
+                        <Input
+                          id={`company-${field.key}`}
+                          type={field.key === 'email' ? 'email' : 'text'}
+                          value={companyValues[field.key] ?? ''}
+                          onChange={(e) => setCompanyForm({ ...companyValues, [field.key]: e.target.value })}
+                          placeholder={field.placeholder}
+                        />
+                      </div>
+                    ))}
                   </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="h-5 w-5" /> Company Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label>Company Name</Label>
-                  <Input
-                    value={effectiveVat.company_name ?? ''}
-                    onChange={(e) => setVatForm({ ...effectiveVat, company_name: e.target.value })}
-                    placeholder="Express Carpets Ltd"
-                  />
-                </div>
-                <div>
-                  <Label>Phone</Label>
-                  <Input
-                    value={effectiveVat.company_phone ?? ''}
-                    onChange={(e) => setVatForm({ ...effectiveVat, company_phone: e.target.value })}
-                    placeholder="+254 7XX XXX XXX"
-                  />
-                </div>
-                <div>
-                  <Label>Email</Label>
-                  <Input
-                    value={effectiveVat.company_email ?? ''}
-                    onChange={(e) => setVatForm({ ...effectiveVat, company_email: e.target.value })}
-                    placeholder="info@expresscarpets.co.ke"
-                  />
-                </div>
-                <div>
-                  <Label>Address</Label>
-                  <Input
-                    value={effectiveVat.company_address ?? ''}
-                    onChange={(e) => setVatForm({ ...effectiveVat, company_address: e.target.value })}
-                    placeholder="Kitengela, Kajiado County"
-                  />
-                </div>
-              </div>
-              {vatForm && (
-                <div className="flex gap-2 pt-2">
-                  <Button onClick={() => vatMutation.mutate(vatForm)} disabled={vatMutation.isPending}>
-                    {vatMutation.isPending ? 'Saving...' : 'Save Changes'}
-                  </Button>
-                  <Button variant="outline" onClick={() => setVatForm(null)}>Discard</Button>
-                </div>
+                  {companyForm && (
+                    <div className="flex gap-2 pt-2">
+                      <Button type="submit" disabled={companyMutation.isPending}>
+                        {companyMutation.isPending ? 'Saving...' : 'Save Changes'}
+                      </Button>
+                      <Button type="button" variant="outline" onClick={() => setCompanyForm(null)}>Discard</Button>
+                    </div>
+                  )}
+                </form>
               )}
             </CardContent>
           </Card>

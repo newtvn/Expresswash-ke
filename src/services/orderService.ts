@@ -383,13 +383,18 @@ export const getCustomerOrders = async (
   };
 };
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Takes the tracking code from a web address. An older link can hold the order id. */
 export const getOrderById = async (trackingCode: string): Promise<Order | null> => {
+  if (UUID.test(trackingCode)) return getOrderByUUID(trackingCode);
+
   // Use JOIN to fetch order and items in a single query (optimized!)
   const { data: order } = await supabase
     .from('orders')
     .select('*, order_items(*)')
     .ilike('tracking_code', trackingCode)
-    .single();
+    .maybeSingle();
 
   if (!order) return null;
 

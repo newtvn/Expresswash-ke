@@ -435,7 +435,7 @@ export const getDriverPerformance = async (
     .from('driver_performance_stats')
     .select('*')
     .eq('driver_id', driverId)
-    .single();
+    .maybeSingle();
 
   if (!stats) return null;
 

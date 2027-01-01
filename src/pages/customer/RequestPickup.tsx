@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { PromoCodeInput } from '@/components/checkout/PromoCodeInput';
 import { useAuth } from '@/hooks/useAuth';
 import { GOOGLE_MAPS_KEY } from '@/hooks/useGoogleMaps';
-import { draftFromOrder, isItemComplete, newDraft, newDraftItem, usePickupDraft, type DraftItem } from '@/hooks/usePickupDraft';
+import { draftFromOrder, isItemComplete, newDraftItem, usePickupDraft, type DraftItem } from '@/hooks/usePickupDraft';
 import { useActiveZones } from '@/hooks/useZones';
 import { getLocalDateString, parseQuickBookingSearch } from '@/lib/quickBooking';
 import { cn } from '@/lib/utils';
@@ -197,7 +197,6 @@ export const RequestPickup = () => {
     queryClient.invalidateQueries({ queryKey: ['customer', 'orders'] });
     toast.success(`Order ${order.trackingCode} is placed`);
     if (pay === 'later') {
-      setDraft(newDraft());
       navigate(`/portal/orders/${order.trackingCode}`, { replace: true });
       return;
     }

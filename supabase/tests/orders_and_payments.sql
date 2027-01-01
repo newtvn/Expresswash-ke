@@ -148,7 +148,12 @@ SELECT t.ok('a failed item goes back to washing', (SELECT status = 6 FROM orders
 SELECT move_warehouse_item(:'w2', 'drying'), move_warehouse_item(:'w2', 'quality_check'), record_quality_check(:'w2', TRUE);
 SELECT t.ok('ready once everything passed', (SELECT status = 9 FROM orders WHERE id = :'wid'));
 SELECT assign_delivery_driver(:'wid', '00000000-0000-0000-0000-0000000000d1');
+RESET ROLE; UPDATE driver_routes SET status = 'completed' WHERE driver_id = '00000000-0000-0000-0000-0000000000d1';
+SELECT t.be('00000000-0000-0000-0000-0000000000b1');
 SELECT dispatch_warehouse_order(:'wid');
+RESET ROLE; SELECT t.ok('a delivery joins an open route, not a finished one', (SELECT COUNT(*) = 1 FROM route_stops s JOIN driver_routes r ON r.id = s.route_id
+  WHERE s.order_id = :'wid' AND s.type = 'delivery' AND s.status = 'pending' AND r.status = 'planned'));
+SELECT t.be('00000000-0000-0000-0000-0000000000b1');
 SELECT assign_delivery_driver(:'wid', '00000000-0000-0000-0000-0000000000d2');
 RESET ROLE; SELECT t.ok('a new driver takes over the delivery', (SELECT COUNT(*) = 1 FROM route_stops s JOIN driver_routes r ON r.id = s.route_id
   WHERE s.order_id = :'wid' AND s.type = 'delivery' AND s.status = 'pending' AND r.driver_id = '00000000-0000-0000-0000-0000000000d2'));

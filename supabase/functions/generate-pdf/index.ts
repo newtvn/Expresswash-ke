@@ -25,14 +25,28 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Company details (hardcoded for now, can move to system_config later)
-const COMPANY = {
+// Saved by the office under Settings. These stand in until then.
+const COMPANY_DEFAULTS = {
   name: 'ExpressWash Kenya',
   address: 'Kitengela, Kajiado County, Kenya',
-  phone: '+254 700 000 000',
+  phone: '',
   email: 'info@expresswash.co.ke',
   website: 'www.expresswash.co.ke',
+  vat_number: '',
 };
+
+async function loadCompany(supabase: ReturnType<typeof createClient>) {
+  const { data } = await supabase.from('system_config').select('config').eq('id', 'company').maybeSingle();
+  const saved = Object.entries((data?.config ?? {}) as Record<string, string>)
+    .map(([key, value]) => [key, String(value ?? '').trim()])
+    .filter(([, value]) => value);
+  const company = { ...COMPANY_DEFAULTS, ...Object.fromEntries(saved) };
+  return {
+    ...company,
+    contact: [company.phone, company.email].filter(Boolean).join(' | '),
+    vat: company.vat_number ? `VAT number ${company.vat_number}` : '',
+  };
+}
 
 type InvoiceLine = {
   description: string;
@@ -187,6 +201,7 @@ async function generateInvoicePDF(
 
   const lineItems = normalizeInvoiceItems(relationalItems, invoice.items);
 
+  const company = await loadCompany(supabase);
   const doc = await PDFDocument.create();
   const page = doc.addPage([595, 842]); // A4
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -201,11 +216,12 @@ async function generateInvoicePDF(
   let y = height - 50;
 
   // Header
-  page.drawText(COMPANY.name, { x: 50, y, font: fontBold, size: 20, color: primary });
+  page.drawText(company.name, { x: 50, y, font: fontBold, size: 20, color: primary });
   y -= 18;
-  page.drawText(COMPANY.address, { x: 50, y, font, size: 9, color: gray });
+  page.drawText(company.address, { x: 50, y, font, size: 9, color: gray });
   y -= 13;
-  page.drawText(`${COMPANY.phone} | ${COMPANY.email}`, { x: 50, y, font, size: 9, color: gray });
+  page.drawText(company.contact, { x: 50, y, font, size: 9, color: gray });
+  if (company.vat) page.drawText(company.vat, { x: 50, y: y - 13, font, size: 9, color: gray });
 
   // Invoice title
   page.drawText('INVOICE', { x: 420, y: height - 50, font: fontBold, size: 24, color: darkGray });
@@ -295,7 +311,7 @@ async function generateInvoicePDF(
 
   // Footer
   page.drawText('Thank you for choosing ExpressWash!', { x: 50, y: 60, font, size: 9, color: gray });
-  page.drawText(COMPANY.website, { x: 50, y: 45, font, size: 8, color: primary });
+  page.drawText(company.website, { x: 50, y: 45, font, size: 8, color: primary });
 
   const pdfBytes = await doc.save();
   const path = `invoices/${invoice.invoice_number ?? invoiceId}.pdf`;
@@ -342,6 +358,7 @@ async function generateReceiptPDF(
       .maybeSingle()
     : { data: null };
 
+  const company = await loadCompany(supabase);
   const doc = await PDFDocument.create();
   const page = doc.addPage([595, 600]); // Shorter page for receipt
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -356,11 +373,12 @@ async function generateReceiptPDF(
   let y = height - 50;
 
   // Header
-  page.drawText(COMPANY.name, { x: 50, y, font: fontBold, size: 18, color: green });
+  page.drawText(company.name, { x: 50, y, font: fontBold, size: 18, color: green });
   y -= 16;
-  page.drawText(COMPANY.address, { x: 50, y, font, size: 9, color: gray });
+  page.drawText(company.address, { x: 50, y, font, size: 9, color: gray });
   y -= 13;
-  page.drawText(`${COMPANY.phone} | ${COMPANY.email}`, { x: 50, y, font, size: 9, color: gray });
+  page.drawText(company.contact, { x: 50, y, font, size: 9, color: gray });
+  if (company.vat) page.drawText(company.vat, { x: 50, y: y - 13, font, size: 9, color: gray });
 
   // Title
   page.drawText('PAYMENT RECEIPT', { x: 380, y: height - 50, font: fontBold, size: 18, color: darkGray });
@@ -421,7 +439,7 @@ async function generateReceiptPDF(
 
   // Footer
   page.drawText('Thank you for your payment!', { x: 50, y: 55, font, size: 9, color: gray });
-  page.drawText(COMPANY.website, { x: 50, y: 40, font, size: 8, color: green });
+  page.drawText(company.website, { x: 50, y: 40, font, size: 8, color: green });
 
   const pdfBytes = await doc.save();
   const path = `receipts/${payment.invoice_number ?? paymentId}.pdf`;

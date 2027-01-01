@@ -88,7 +88,7 @@ export async function getPricingConfig(): Promise<{ success: boolean; config?: P
         .from('system_config')
         .select('*')
         .eq('id', 'pricing')
-        .single(),
+        .maybeSingle(),
       { maxRetries: 2 }
     );
 
