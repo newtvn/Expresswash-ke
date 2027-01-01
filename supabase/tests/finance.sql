@@ -124,6 +124,22 @@ SELECT (finance_reconcile('goalhub', 'mpesa_goalhub', nairobi_today() - 31, nair
 SELECT t.refused('matching a different amount', format('SELECT finance_match(%L, ARRAY(SELECT (l->>''id'')::uuid FROM jsonb_array_elements(finance_reconcile(''goalhub'', ''mpesa_goalhub'', nairobi_today() - 40, nairobi_today())->''ledger'') l))', :'line'));
 SELECT finance_explain(:'line', t.acc('bank_charges'), 'PesaPal charge'); SELECT t.ok('a charge is explained', t.bal('bank_charges', 'goalhub') = 55 AND jsonb_array_length(finance_reconcile('goalhub', 'mpesa_goalhub', nairobi_today() - 31, nairobi_today())->'statement') = 0);
 
+-- Money owed, reminders and contacts
+RESET ROLE; SELECT set_config('request.jwt.claims', '{"role":"service_role"}', TRUE);
+INSERT INTO invoices (invoice_number, customer_id, customer_name, customer_email, subtotal, vat_amount, total, balance, status, due_date, issued_at)
+VALUES ('T-INV-1', :cus, 'Cara', 'c@t.test', 3448.28, 551.72, 4000, 4000, 'sent', TO_CHAR(nairobi_today() - 45, 'YYYY-MM-DD'), NOW() - INTERVAL '60 days') RETURNING id AS inv \gset
+SELECT post_invoice_to_ledger(:'inv');
+SELECT t.be(:cus); SELECT t.refused('a customer sends reminders', format('SELECT finance_send_reminder(%L)', :'inv'));
+SELECT t.be(:fin, 'aal2');
+SELECT t.ok('an invoice 45 days late is in the second group', (finance_money_owed('expresswash')#>>'{ages,d60}')::NUMERIC = 4000 AND (finance_money_owed('goalhub')->>'total')::NUMERIC = 0);
+SELECT finance_send_reminder(:'inv');
+SELECT t.refused('a second reminder the same day', format('SELECT finance_send_reminder(%L)', :'inv'));
+SELECT t.ok('money in by week covers both', (SELECT COUNT(*) = 12 FROM finance_weeks('all')));
+RESET ROLE; SELECT t.ok('the customer gets the reminder in the app and by email', EXISTS (SELECT 1 FROM notifications WHERE user_id = :cus AND title = 'Payment reminder') AND (SELECT COUNT(*) = 1 FROM notification_history WHERE template_name = 'Payment Reminder' AND channel = 'email' AND status = 'pending'));
+INSERT INTO contacts (name, contact_type, business) VALUES ('Turf Supplier', 'supplier', 'goalhub');
+SELECT t.be(:adm); SELECT t.ok('Goalhub contacts stay out of the Expresswash office', NOT EXISTS (SELECT 1 FROM contacts WHERE business = 'goalhub'));
+SELECT t.be(:fin, 'aal2');
+
 -- Month close
 SELECT (DATE_TRUNC('month', nairobi_today()) - INTERVAL '1 month')::DATE AS m \gset
 SELECT t.refused('close with work left', format('SELECT finance_close_month(''goalhub'', %L, ''prepare'')', :'m'));

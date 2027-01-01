@@ -1,0 +1,18 @@
+@import "@/index.css";
+
+/* Shared by both businesses, so it carries neither brand colour. */
+:root {
+  --primary: 0 0% 10%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 0 0% 30%;
+  --accent: 0 0% 94%;
+  --accent-foreground: 0 0% 10%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 38%;
+  --secondary: 0 0% 95%;
+  --secondary-foreground: 0 0% 10%;
+  --border: 0 0% 87%;
+  --input: 0 0% 72%;
+}
+body { background: #fff; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+h1, h2, h3, button, input, select, textarea { font-family: inherit; }
