@@ -23,7 +23,12 @@ export const signIn = async (formData: SignInFormData): Promise<AuthResponse> =>
   });
 
   if (error || !data.user) {
-    return { success: false, error: error?.message || 'Login failed' };
+    // With no answer from the server, the message is only "{}" or "Failed to fetch".
+    const unreachable = error?.name === 'AuthRetryableFetchError' || (error?.status ?? 400) >= 500;
+    return {
+      success: false,
+      error: unreachable ? 'We cannot reach the sign-in service right now. Please try again in a minute.' : error?.message || 'Login failed',
+    };
   }
 
   // Fetch profile
@@ -42,12 +47,6 @@ export const signIn = async (formData: SignInFormData): Promise<AuthResponse> =>
     await supabase.auth.signOut();
     return { success: false, error: 'Your account has been deactivated. Please contact support.' };
   }
-
-  // Update last login
-  await supabase
-    .from('profiles')
-    .update({ last_login_at: new Date().toISOString() })
-    .eq('id', data.user.id);
 
   return {
     success: true,
