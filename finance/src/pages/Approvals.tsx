@@ -166,7 +166,7 @@ function Decided({ request }: { request: Request }) {
       <Panel>
         <p className="text-sm text-muted-foreground">{KINDS[request.kind]}</p><p className="text-lg font-semibold">{request.title}</p><div className="mt-2"><Amount value={request.amount} /></div>
         <Facts rows={[['Answer', <Tag key="status">{words(request.status)}</Tag>], ['Business', businessName(request.business)], ['Reason', request.reason], ['Asked', moment(request.requested_at)], ['Decided', moment(request.decided_at)], ['Note', request.decision_note], ...extraFacts(request),
-          ['PesaPal', pesapal && !sent.isPending ? words(sent.data?.status) || 'Not sent yet' : null], ['PesaPal says', sent.data?.provider_message]]} />
+          ['Sent by', request.result?.next === 'source-app' && `${businessName(request.business)}, within a minute of the approval`], ['PesaPal', pesapal && !sent.isPending ? words(sent.data?.status) || 'Not sent yet' : null], ['PesaPal says', sent.data?.provider_message]]} />
         {pesapal && !sent.isPending && !sent.data && <div className="pt-4"><BusyButton size="lg" busy={send.isPending} onClick={() => send.mutate()}>Send the refund to PesaPal</BusyButton></div>}
         {sent.data?.status === 'processing' && <div className="pt-4"><ReasonDialog label="PesaPal or M-Pesa reference" trigger={<Button size="lg">The refund has arrived</Button>} title="Confirm the refund" text={`Check in PesaPal that ${kes(request.amount)} was sent, then add the reference.`} action="Confirm" busy={done.isPending} onConfirm={(reference, close) => done.mutate(reference, { onSuccess: close })} /></div>}
       </Panel>

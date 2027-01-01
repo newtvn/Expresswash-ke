@@ -115,6 +115,21 @@ serve(async (req: Request) => {
     return jsonResponse({ success: false, error: 'Invalid JSON body' }, 400);
   }
 
+  // Refunds that wait for finance. The answer lists the decisions made so far.
+  const refunds = (event as { refund_requests?: unknown }).refund_requests;
+  if (refunds !== undefined) {
+    const source = asString(event.source_system);
+    if (!source || !Array.isArray(refunds) || refunds.length > 100) {
+      return jsonResponse({ success: false, error: 'source_system and up to 100 refund_requests are required' }, 400);
+    }
+    const { data, error } = await createClient(supabaseUrl, supabaseServiceKey).rpc('sync_refund_requests', { p_source: source, p_requests: refunds });
+    if (error) {
+      logger.error('Refund requests failed', { error: error.message });
+      return jsonResponse({ success: false, error: 'Refund requests were not saved' }, 500);
+    }
+    return jsonResponse({ success: true, decisions: data });
+  }
+
   // Once a day the source app sends what it believes it has sent, so that a
   // missing event shows up in the finance portal.
   const totals = (event as { daily_totals?: unknown }).daily_totals;

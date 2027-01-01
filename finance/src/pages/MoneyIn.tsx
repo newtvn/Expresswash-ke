@@ -66,7 +66,7 @@ export function MoneyInRecord() {
                   </>} />
               </div>
             )}
-            {row.kind === 'event' && <p className="pt-4 text-sm text-muted-foreground">Goalhub made this payment record. Refunds and cancellations are started in Goalhub and show here.</p>}
+            {row.kind === 'event' && <p className="pt-4 text-sm text-muted-foreground">This payment belongs to Goalhub. A refund is asked for in Goalhub and waits for a decision under Approvals.</p>}
           </Panel>
           {row.entry_id ? <EntryLines id={row.entry_id} business={row.business} /> : <Panel>This payment is not in the ledger yet. <TextLink to={`/${row.business}/reconcile/stuck`}>See what is stuck</TextLink></Panel>}
         </div>

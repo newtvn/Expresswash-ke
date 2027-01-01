@@ -140,6 +140,17 @@ INSERT INTO contacts (name, contact_type, business) VALUES ('Turf Supplier', 'su
 SELECT t.be(:adm); SELECT t.ok('Goalhub contacts stay out of the Expresswash office', NOT EXISTS (SELECT 1 FROM contacts WHERE business = 'goalhub'));
 SELECT t.be(:fin, 'aal2');
 
+-- Refunds asked for by Goalhub
+RESET ROLE; SELECT set_config('request.jwt.claims', '{"role":"service_role"}', TRUE);
+SELECT t.ok('a Goalhub refund waits', sync_refund_requests('goalhub', '[{"id":"gr-1","amount":2500,"reason":"Rain","customer":"Paul","asked_by":"Goalhub admin"}]')#>>'{0,status}' = 'waiting');
+SELECT sync_refund_requests('goalhub', '[{"id":"gr-1","amount":9999}]'); SELECT t.ok('asking again changes nothing', (SELECT COUNT(*) = 1 AND MAX(amount) = 2500 FROM finance_requests WHERE external_id = 'gr-1'));
+SELECT t.be(:cus); SELECT t.refused('a customer asks as Goalhub', 'SELECT sync_refund_requests(''goalhub'', ''[]'')');
+SELECT t.be(:fin, 'aal2'); SELECT t.ok('it is in the same queue', EXISTS (SELECT 1 FROM finance_waiting('goalhub') WHERE who = 'Goalhub admin' AND NOT needs_owner AND NOT mine));
+SELECT finance_decide((SELECT id FROM finance_requests WHERE external_id = 'gr-1'), TRUE);
+RESET ROLE; SELECT set_config('request.jwt.claims', '{"role":"service_role"}', TRUE);
+SELECT t.ok('Goalhub gets the answer', sync_refund_requests('goalhub', '[{"id":"gr-1","amount":2500}]')#>>'{0,status}' = 'approved');
+SELECT t.be(:fin, 'aal2');
+
 -- Month close
 SELECT (DATE_TRUNC('month', nairobi_today()) - INTERVAL '1 month')::DATE AS m \gset
 SELECT t.refused('close with work left', format('SELECT finance_close_month(''goalhub'', %L, ''prepare'')', :'m'));
