@@ -81,6 +81,23 @@ serve(async (req: Request) => {
       });
     }
 
+    if (!['customer', 'driver', 'warehouse_staff', 'admin', 'finance', 'super_admin'].includes(role)) {
+      return new Response(JSON.stringify({ error: 'Choose a valid role' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const { count: owners } = await createClient(supabaseUrl, serviceRoleKey)
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('role', 'super_admin');
+    if (['admin', 'finance', 'super_admin'].includes(role) && callerProfile.role !== 'super_admin' && (owners ?? 0) > 0) {
+      return new Response(JSON.stringify({ error: 'Only the owner can add admin or finance accounts' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Use service_role client to create user (bypasses email confirmation)
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
@@ -120,7 +137,6 @@ serve(async (req: Request) => {
     if (role === 'driver') {
       const { error: driverError } = await adminClient.from('drivers').upsert({
         id: userId,
-        zone: zone || '',
         vehicle_plate: driverDetails?.vehiclePlate || '',
         vehicle_type: driverDetails?.vehicleType || '',
         license_number: driverDetails?.licenseNumber || '',
@@ -155,14 +171,13 @@ serve(async (req: Request) => {
       body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
 <h2 style="color:#2563eb">Welcome to ExpressWash!</h2>
 <p>Hi ${name},</p>
-<p>Your ${role.replace('_', ' ')} account has been created on the ExpressWash platform. Here are your login details:</p>
+<p>Your ${role.replace('_', ' ')} account has been created on the ExpressWash platform. Here are your details:</p>
 <div style="background:#f1f5f9;border-radius:8px;padding:16px;margin:16px 0">
 <p style="margin:4px 0"><strong>Email:</strong> ${email}</p>
-<p style="margin:4px 0"><strong>Password:</strong> ${password}</p>
 ${zoneInfo}${vehicleInfo}
 </div>
-<p>Please log in and change your password as soon as possible.</p>
-<a href="https://expresswash.co.ke/login" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;margin:8px 0">Log In Now</a>
+<p>Sign in with the password that the office gives you, or choose "Forgot password" to set your own.</p>
+<a href="https://expresswash.co.ke/sign-in" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;margin:8px 0">Log In Now</a>
 <p style="color:#64748b;font-size:12px;margin-top:24px">ExpressWash Kenya - Professional Carpet & Fabric Cleaning</p>
 </div>`,
       status: 'pending',

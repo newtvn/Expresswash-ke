@@ -12,6 +12,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PDFDocument, rgb, StandardFonts } from 'https://esm.sh/pdf-lib@1.17.1';
 import { logger } from '../_shared/logger.ts';
+import { getCaller, isOffice } from '../_shared/caller.ts';
 import { checkRateLimit, createRateLimitResponse, RATE_LIMITS } from '../_shared/rateLimiter.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -63,6 +64,10 @@ serve(async (req: Request) => {
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    if (!(await mayRead(req, supabase, type, id))) {
+      return jsonResponse({ error: 'Document not found' }, 404);
+    }
 
     let pdfBytes: Uint8Array;
     let storagePath: string;
@@ -118,6 +123,32 @@ serve(async (req: Request) => {
     return jsonResponse({ error: message }, 500);
   }
 });
+
+/** The office may open any document; customers and drivers only their own. */
+async function mayRead(
+  req: Request,
+  supabase: ReturnType<typeof createClient>,
+  type: 'invoice' | 'receipt',
+  id: string,
+): Promise<boolean> {
+  const caller = await getCaller(req);
+  if (!caller) return false;
+  if (isOffice(caller)) return true;
+
+  if (type === 'invoice') {
+    const { data } = await supabase.from('invoices').select('customer_id, order_id').eq('id', id).maybeSingle();
+    return !!data && data.customer_id === caller.id;
+  }
+
+  const { data } = await supabase
+    .from('payments')
+    .select('customer_id, recorded_by, orders:order_id(customer_id)')
+    .eq('id', id)
+    .maybeSingle();
+  if (!data) return false;
+  const order = Array.isArray(data.orders) ? data.orders[0] : data.orders;
+  return [data.customer_id, data.recorded_by, order?.customer_id].includes(caller.id);
+}
 
 // ============================================================
 // INVOICE PDF GENERATION
