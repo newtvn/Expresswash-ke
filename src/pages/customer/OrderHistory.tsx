@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Eye, MapPin, Calendar, Package } from 'lucide-react';
+import { Plus, Eye, MapPin, Calendar, Package } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { getCustomerOrders } from '@/services/orderService';
 import { ROUTES } from '@/config/routes';

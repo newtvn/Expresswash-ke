@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Phone, Truck } from 'lucide-react';
+import { ArrowLeft, Phone, Truck } from '@/components/icons';
 import { PageHeader } from '@/components/shared';
 import { LiveMap, type MapPoint } from '@/components/shared/LiveMap';
 import { Button } from '@/components/ui/button';

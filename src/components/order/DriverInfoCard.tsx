@@ -1,4 +1,4 @@
-import { Phone } from "lucide-react";
+import { Phone } from "@/components/icons";
 
 interface DriverInfoCardProps {
   driverName: string;

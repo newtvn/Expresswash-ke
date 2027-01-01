@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { validatePromoCode } from '@/services/promotionService';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { CheckCircle, XCircle, Loader2, Tag } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, Tag } from '@/components/icons';
 
 interface PromoCodeInputProps {
   onApply: (code: string | null, promotionId: string | null) => void;

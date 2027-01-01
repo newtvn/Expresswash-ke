@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Input } from "@/components/ui/input";
-import { Search, Package, XCircle } from "lucide-react";
+import { Search, Package, XCircle } from "@/components/icons";
 import { AnimatedButton } from "@/components/ui/animated-button";
 import CTA from "@/components/landing/CTA";
 import {

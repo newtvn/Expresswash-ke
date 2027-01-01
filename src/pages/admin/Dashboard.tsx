@@ -8,7 +8,7 @@ import { getOrderStatusLabel } from '@/constants/orderStatus';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/shared';
 import { getOrderStatusBadgeKey } from '@/constants/orderStatus';
-import { Info } from 'lucide-react';
+import { Info } from '@/components/icons';
 import {
   Tooltip,
   TooltipContent,

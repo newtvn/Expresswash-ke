@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Eye, UserCheck, Clock, Package, TrendingUp } from 'lucide-react';
+import { Eye, UserCheck, Clock, Package, TrendingUp } from '@/components/icons';
 import { toast } from 'sonner';
 import { getOrders, assignDriverToOrder } from '@/services/orderService';
 import { getDrivers } from '@/services/driverService';

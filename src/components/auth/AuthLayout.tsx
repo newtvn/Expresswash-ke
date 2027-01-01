@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/icons";
 import { ROUTES } from "@/config/routes";
 import Logo from "@/components/shared/Logo";
 

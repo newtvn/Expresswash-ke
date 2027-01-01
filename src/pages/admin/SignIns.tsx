@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Loader2, Search, X } from 'lucide-react';
+import { Loader2, Search, X } from '@/components/icons';
 import { DataTable, DateRangePicker, ExportButton, PageHeader } from '@/components/shared';
 import type { Column } from '@/components/shared';
 import { Badge } from '@/components/ui/badge';

@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Pencil, Copy, Gift, Percent, Tag } from 'lucide-react';
+import { Plus, Pencil, Copy, Gift, Percent, Tag } from '@/components/icons';
 import { toast } from 'sonner';
 
 export function PromotionManagement() {

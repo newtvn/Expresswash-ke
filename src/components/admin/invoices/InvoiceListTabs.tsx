@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Clock, Download, Edit2, Eye, FileText, MessageSquare, Plus, Search } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Download, Edit2, Eye, FileText, MessageSquare, Plus, Search } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

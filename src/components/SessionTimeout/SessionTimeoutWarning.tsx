@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Clock } from 'lucide-react';
+import { Clock } from '@/components/icons';
 
 export const SessionTimeoutWarning = () => {
   const { showWarning, remainingTime, dismissWarning, handleLogout } = useSessionTimeout();

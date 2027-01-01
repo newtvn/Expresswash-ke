@@ -13,7 +13,7 @@ import {
   Truck,
   TrendingUp,
   AlertTriangle,
-} from 'lucide-react';
+} from '@/components/icons';
 import { queryKeys } from '@/config/queryKeys';
 import {
   getRevenueReport,

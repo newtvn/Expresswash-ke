@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ArrowLeft, Save, X, Edit, Star, ShoppingCart, DollarSign, Award, Copy, ShieldOff, ShieldCheck, CheckCircle, XCircle, Plus, MessageSquare, Download } from 'lucide-react';
+import { ArrowLeft, Save, X, Edit, Star, ShoppingCart, DollarSign, Award, Copy, ShieldOff, ShieldCheck, CheckCircle, XCircle, Plus, MessageSquare, Download } from '@/components/icons';
 import { ConfirmDialog } from '@/components/shared';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';

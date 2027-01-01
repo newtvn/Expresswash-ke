@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Pencil, MapPin } from 'lucide-react';
+import { Plus, Pencil, MapPin } from '@/components/icons';
 import { toast } from 'sonner';
 
 const DELIVERY_DAYS = [

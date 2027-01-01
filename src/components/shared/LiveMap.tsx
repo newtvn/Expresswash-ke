@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { GoogleMap, MarkerF } from '@react-google-maps/api';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink } from '@/components/icons';
 import { GOOGLE_MAPS_KEY, useGoogleMaps } from '@/hooks/useGoogleMaps';
 import { cn } from '@/lib/utils';
 

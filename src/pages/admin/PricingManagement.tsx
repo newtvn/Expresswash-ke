@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { DollarSign, Truck, Package, TrendingUp, Save, Shield, AlertCircle, Loader2, Upload, ImageIcon, BookOpen, MapPin } from 'lucide-react';
+import { DollarSign, Truck, Package, TrendingUp, Save, Shield, AlertCircle, Loader2, Upload, ImageIcon, BookOpen, MapPin } from '@/components/icons';
 import { supabase } from '@/lib/supabase';
 import { PRICING } from '@/services/orderService';
 import { getPricingConfig, updatePricingConfig, type PricingConfig } from '@/services/pricingService';

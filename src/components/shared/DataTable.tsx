@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronUp, ChevronDown, Search, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { ChevronUp, ChevronDown, Search, ChevronsLeft, ChevronsRight } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { Paginator } from './Paginator';
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Building2, Plus } from 'lucide-react';
+import { Building2, Plus } from '@/components/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {

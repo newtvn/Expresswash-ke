@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { getReferrals, createReferral, resendReferralInvite } from '@/services/loyaltyService';
-import { Users, UserPlus, Award, Copy, Send, Check, RefreshCw } from 'lucide-react';
+import { Users, UserPlus, Award, Copy, Send, Check, RefreshCw } from '@/components/icons';
 
 interface ReferralRow {
   id: string;

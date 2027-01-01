@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Package, History, Plus, Phone, MessageSquare, Store, Loader2 } from 'lucide-react';
+import { Package, History, Plus, Phone, MessageSquare, Store, Loader2 } from '@/components/icons';
 import { toast } from 'sonner';
 import { getOrders, bulkUpdateOrderStatus, createOrder } from '@/services/orderService';
 import { getDrivers } from '@/services/driverService';

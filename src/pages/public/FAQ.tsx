@@ -7,7 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
-import { HelpCircle } from "lucide-react";
+import { HelpCircle } from "@/components/icons";
 import { useSEO } from "@/hooks/useSEO";
 import { PageBreadcrumb } from "@/components/shared";
 

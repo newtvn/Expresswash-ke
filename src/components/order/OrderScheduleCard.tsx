@@ -1,4 +1,4 @@
-import { Package, Truck, MapPin } from "lucide-react";
+import { Package, Truck, MapPin } from "@/components/icons";
 
 interface OrderScheduleCardProps {
   pickupDate: string;

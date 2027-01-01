@@ -19,7 +19,7 @@ import {
   Loader2,
   Timer,
   Search,
-} from 'lucide-react';
+} from '@/components/icons';
 import { toast } from 'sonner';
 import { getProcessingItemsPage, recordQualityCheck } from '@/services/warehouseService';
 import { ProcessingItem } from '@/types';

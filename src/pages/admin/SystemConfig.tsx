@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, DollarSign, MapPin, Clock, Building2, Truck } from 'lucide-react';
+import { Save, DollarSign, MapPin, Clock, Building2, Truck } from '@/components/icons';
 import { toast } from 'sonner';
 
 const handleSave = (section: string) => {

@@ -16,7 +16,7 @@ import {
 import {
   FileText, Plus, Download, MessageSquare, CheckCircle2, Clock, AlertCircle,
   Trash2, Edit2,
-} from 'lucide-react';
+} from '@/components/icons';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';

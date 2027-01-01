@@ -5,7 +5,7 @@ import { PageHeader, DataTable, StatusBadge, KPICard } from '@/components/shared
 import type { Column } from '@/components/shared';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Wallet, AlertCircle } from 'lucide-react';
+import { Wallet, AlertCircle } from '@/components/icons';
 import { getCustomerBillingSummary, getPaymentsPage } from '@/services/invoiceService';
 import { queryKeys } from '@/config/queryKeys';
 import { useAuth } from '@/hooks/useAuth';

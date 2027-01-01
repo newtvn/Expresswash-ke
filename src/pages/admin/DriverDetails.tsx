@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Phone, UserCog } from 'lucide-react';
+import { ArrowLeft, Phone, UserCog } from '@/components/icons';
 import { KPICard, PageHeader, StatusBadge } from '@/components/shared';
 import { LiveMap } from '@/components/shared/LiveMap';
 import { Button } from '@/components/ui/button';

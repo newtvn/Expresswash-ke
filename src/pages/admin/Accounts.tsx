@@ -18,7 +18,7 @@ import {
   DollarSign, TrendingUp, TrendingDown, AlertCircle, Plus, Download,
   FileText, Users, GitCommitHorizontal, ChevronDown,
   RotateCcw, Trash2,
-} from 'lucide-react';
+} from '@/components/icons';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';

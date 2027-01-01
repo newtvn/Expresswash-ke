@@ -26,7 +26,7 @@ import {
   Banknote,
   ClipboardList,
   MapPin,
-} from 'lucide-react';
+} from '@/components/icons';
 import {
   Sidebar,
   SidebarContent,

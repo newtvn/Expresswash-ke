@@ -10,7 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/config/routes';
 import { getCustomerOrders } from '@/services/orderService';
 import { getLoyaltyAccount } from '@/services/loyaltyService';
-import { ShoppingCart, Award, Wallet, Plus, MapPin, Gift, RotateCcw } from 'lucide-react';
+import { ShoppingCart, Award, Wallet, Plus, MapPin, Gift, RotateCcw } from '@/components/icons';
 import { getOrderStatusBadgeKey } from '@/constants/orderStatus';
 
 export const Dashboard = () => {

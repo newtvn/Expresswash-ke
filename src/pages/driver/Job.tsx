@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Loader2, MapPin, Navigation, Phone, Truck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, MapPin, Navigation, Phone, Truck } from '@/components/icons';
 import { toast } from 'sonner';
 import { CollectCash } from '@/components/driver/CollectCash';
 import { directionsUrl } from '@/components/shared/LiveMap';

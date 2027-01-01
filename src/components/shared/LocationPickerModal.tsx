@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { MapPin, Navigation, Loader2, Search } from 'lucide-react';
+import { MapPin, Navigation, Loader2, Search } from '@/components/icons';
 import { toast } from 'sonner';
 import { useGoogleMaps } from '@/hooks/useGoogleMaps';
 

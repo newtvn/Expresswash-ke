@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, Loader2, MapPin, Package } from 'lucide-react';
+import { Calendar, Loader2, MapPin, Package } from '@/components/icons';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shared';
 import { Badge } from '@/components/ui/badge';

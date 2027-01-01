@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { User, Lock, Bell, Save, Loader2, Gift, Cake, Star, Truck, Zap } from 'lucide-react';
+import { User, Lock, Bell, Save, Loader2, Gift, Cake, Star, Truck, Zap } from '@/components/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/stores/authStore';

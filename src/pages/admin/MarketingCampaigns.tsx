@@ -5,7 +5,7 @@ import type { Column } from '@/components/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/shared';
-import { Send, Megaphone, CheckCircle, XCircle, Gift, Bell } from 'lucide-react';
+import { Send, Megaphone, CheckCircle, XCircle, Gift, Bell } from '@/components/icons';
 import { getNotificationStats } from '@/services/marketingService';
 import { getNotificationHistoryPage } from '@/services/communicationService';
 import { queryKeys } from '@/config/queryKeys';

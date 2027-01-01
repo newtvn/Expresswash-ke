@@ -1,6 +1,6 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2, ChevronLeft, ChevronRight, Circle, LockKeyhole } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Circle, LockKeyhole } from '@/components/icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { addMonths, businessName, kes, moment, monthEnd, monthName, rpc, today, useBusiness, useRpc } from '../lib';

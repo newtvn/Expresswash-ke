@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog';
-import { Receipt, Plus, Search, Tag, Calendar } from 'lucide-react';
+import { Receipt, Plus, Search, Tag, Calendar } from '@/components/icons';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { DateRangePicker } from '@/components/shared/DateRangePicker';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Phone, CalendarCheck, X, MessageCircle, LogIn } from "lucide-react";
+import { Phone, CalendarCheck, X, MessageCircle, LogIn } from "@/components/icons";
 import { AnimatedButton } from "@/components/ui/animated-button";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";

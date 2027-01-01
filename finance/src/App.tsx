@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { isBusiness } from './lib';
 import { Layout } from './Layout';
 import { SessionProvider, useSession } from './session';

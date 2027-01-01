@@ -417,3 +417,24 @@
     display: block;
   }
 }
+
+/* Menus and pickers: a light, see-through sheet with a hairline edge, as on a Mac or an iPhone. */
+@layer components {
+  .glass-menu {
+    @apply border border-foreground/10 bg-popover/90 text-popover-foreground;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.16), 0 2px 8px rgb(0 0 0 / 0.06);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+  }
+}
+
+/* Plain tick boxes look the same as the Checkbox component. */
+@layer base {
+  input[type="checkbox"] {
+    @apply h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none rounded-[5px] border border-input bg-background bg-center bg-no-repeat transition-colors checked:border-primary checked:bg-primary disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  input[type="checkbox"]:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='none' stroke='white' stroke-width='60' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M416 128 192 384l-96-96'/%3E%3C/svg%3E");
+    background-size: 14px;
+  }
+}

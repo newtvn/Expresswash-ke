@@ -5,7 +5,7 @@ import type { Column } from '@/components/shared';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Package, Droplets, Wind, Sparkles, PackageCheck, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Package, Droplets, Wind, Sparkles, PackageCheck, AlertTriangle, RefreshCw } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { getWarehouseStats, getProcessingItemsPage } from '@/services/warehouseService';

@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PackageCheck, Truck, MapPin, Clock, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
+import { PackageCheck, Truck, MapPin, Clock, CheckCircle2, Loader2, RefreshCw } from '@/components/icons';
 import { toast } from 'sonner';
 import {
   dispatchWarehouseOrder, assignDeliveryDriver,

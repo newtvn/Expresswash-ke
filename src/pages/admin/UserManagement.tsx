@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { UserPlus, ToggleLeft, ToggleRight, Edit, Trash2 } from 'lucide-react';
+import { UserPlus, ToggleLeft, ToggleRight, Edit, Trash2 } from '@/components/icons';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getUsers, updateUser, toggleUserActive, softDeleteUser } from '@/services/userService';

@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { getSystemLogs } from "@/services/auditService";
 import type { SystemLogFilters } from "@/types";

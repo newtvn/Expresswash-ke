@@ -6,7 +6,7 @@ import {
   ArrowRight,
   ShoppingCart,
   MapPin,
-} from "lucide-react";
+} from "@/components/icons";
 import { Link } from "react-router-dom";
 import { PricingArtworkStyles, PricingRibbonBackdrop } from "./PricingArtwork";
 import {

@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Loader2, CheckCircle2, XCircle, Smartphone, AlertCircle } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, Smartphone, AlertCircle } from '@/components/icons';
 import { usePaymentStatus } from '@/hooks/usePayment';
 import type { PaymentStatus } from '@/types/payment';
 

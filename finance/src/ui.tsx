@@ -1,11 +1,12 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Loader2, Lock } from 'lucide-react';
+import { ArrowLeft, Loader2, Lock } from '@/components/icons';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { OptionSelect } from '@/components/ui/option-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
@@ -110,7 +111,6 @@ export function Pager({ page, count, onPage, size = 50 }: { page: number; count:
   );
 }
 
-const selectStyle = 'h-11 w-full rounded-xl border border-input bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
 export function Field({ label, hint, children, className }: { label: string; hint?: string; className?: string; children: (id: string) => ReactNode }) {
   const id = useId();
   return <div className={className}><Label htmlFor={id}>{label}</Label><div className="mt-1.5">{children(id)}</div>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</div>;
@@ -123,10 +123,8 @@ export const Choice = ({ label, hint, className, value, onValue, options, placeh
   label: string; hint?: string; className?: string; value: string; onValue: (value: string) => void; options: Record<string, string> | [string, string][]; placeholder?: string; disabled?: boolean; required?: boolean;
 }) => (
   <Field label={label} hint={hint} className={className}>{(id) => (
-    <select id={id} value={value} onChange={(event) => onValue(event.target.value)} className={selectStyle} {...props}>
-      {placeholder !== undefined && <option value="">{placeholder}</option>}
-      {(Array.isArray(options) ? options : Object.entries(options)).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-    </select>
+    <OptionSelect id={id} className="h-11 rounded-xl" value={value} onValue={onValue} placeholder={placeholder} {...props}
+      options={(Array.isArray(options) ? options : Object.entries(options)).map(([key, text]) => ({ value: key, label: text }))} />
   )}</Field>
 );
 

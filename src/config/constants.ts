@@ -8,7 +8,7 @@ import {
   Sparkles, 
   PackageCheck, 
   MapPin 
-} from "lucide-react";
+} from "@/components/icons";
 
 /**
  * Configuration for the 12-stage order tracking pipeline

@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Mail, MessageSquare, Smartphone, Bell, Send } from 'lucide-react';
+import { Mail, MessageSquare, Smartphone, Bell, Send } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { queryKeys } from '@/config/queryKeys';
 import {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { Mail } from 'lucide-react';
+import { Mail } from '@/components/icons';
 import { toast } from 'sonner';
 import { day, kes, moment, money, rpc, useBusiness, useRpc, words } from '../lib';
 import { Amount, BusinessName, BusyButton, Empty, Facts, Load, Page, Panel, Section, Table, Tag, TextField, TextLink, Tile, Tiles } from '../ui';

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Banknote, Camera, MapPin, PackagePlus, Star, Truck } from 'lucide-react';
+import { ArrowRight, Banknote, Camera, MapPin, PackagePlus, Star, Truck } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';

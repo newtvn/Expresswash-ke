@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Package, Clock, ClipboardList, Plus, Loader2, Camera, X, Search, MapPin, User } from 'lucide-react';
+import { Package, Clock, ClipboardList, Plus, Loader2, Camera, X, Search, MapPin, User } from '@/components/icons';
 import { getIntakeQueuePage, getIntakeQueueStats, takeInItem } from '@/services/warehouseService';
 import { supabase } from '@/lib/supabase';
 import { IntakeItem } from '@/types';

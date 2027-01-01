@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { Droplets, Wind, CheckCircle, Clock, ArrowRight, Timer, Search } from 'lucide-react';
+import { Droplets, Wind, CheckCircle, Clock, ArrowRight, Timer, Search } from '@/components/icons';
 import { toast } from 'sonner';
 import { getProcessingItemsPage, getWarehouseStats, moveItem } from '@/services/warehouseService';
 import { ProcessingItem } from '@/types';

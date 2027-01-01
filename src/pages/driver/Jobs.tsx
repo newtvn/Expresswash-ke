@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowDownToLine, ArrowUpFromLine, ChevronRight, Navigation, Route } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, ChevronRight, Navigation, Route } from '@/components/icons';
 import { PageHeader } from '@/components/shared';
 import { LiveMap, type MapPoint } from '@/components/shared/LiveMap';
 import { Badge } from '@/components/ui/badge';

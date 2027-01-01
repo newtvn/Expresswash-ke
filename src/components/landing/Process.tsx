@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CalendarCheck, Truck, Sparkles, PackageCheck } from "lucide-react";
+import { CalendarCheck, Truck, Sparkles, PackageCheck } from "@/components/icons";
 import worksBg from "@/assets/works.webp";
 
 const steps = [
