@@ -8,17 +8,23 @@ import { useSession } from '../session';
 import { businessName } from '../lib';
 import { BusyButton, Logo, TextField } from '../ui';
 
+/** Both businesses in one scene: the two photos melt into each other behind the form. */
 const Box = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
-  <main className="grid min-h-screen grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
-    <div className="grid grid-cols-2 lg:grid-cols-1 lg:grid-rows-2">
-      {['expresswash', 'goalhub'].map((slug) => (
-        <div key={slug} data-brand={slug} className="brand-band flex flex-col items-start justify-end gap-3 p-4 sm:p-6 lg:p-10">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white lg:h-20 lg:w-20"><Logo slug={slug} className="h-9 w-9 lg:h-14 lg:w-14" /></span>
-          <b className="brand-head text-lg lg:text-4xl">{businessName(slug)}</b>
-        </div>
-      ))}
+  <main className="sign-in grid min-h-screen content-end gap-8 p-4 sm:content-center sm:p-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-16 lg:px-20">
+    <div aria-hidden="true" className="sign-in-photo sign-in-expresswash" />
+    <div aria-hidden="true" className="sign-in-photo sign-in-goalhub" />
+    <div className="relative mx-auto w-full max-w-md text-white lg:mx-0 lg:mt-72 lg:max-w-xl">
+      <p className="sign-in-rise brand-head text-3xl leading-tight sm:text-4xl lg:text-6xl">Two businesses,<br />one portal.</p>
+      <ul className="sign-in-rise mt-5 flex flex-wrap gap-x-7 gap-y-3 [animation-delay:.25s] lg:mt-9">
+        {['expresswash', 'goalhub'].map((slug) => (
+          <li key={slug} className="flex items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white lg:h-12 lg:w-12"><Logo slug={slug} className="h-7 w-7 lg:h-8 lg:w-8" /></span>
+            <b data-brand={slug} className="brand-name text-lg lg:text-xl">{businessName(slug)}</b>
+          </li>
+        ))}
+      </ul>
     </div>
-    <div className="mx-auto w-full max-w-sm space-y-6 self-center px-4 py-8">
+    <div className="sign-in-rise relative mx-auto w-full max-w-md space-y-6 rounded-3xl bg-white p-6 shadow-2xl [animation-delay:.45s] sm:p-8">
       <div><p className="text-sm font-medium text-muted-foreground">Group Finance</p><h1 className="mt-1 text-2xl font-semibold">{title}</h1><p className="mt-1 text-muted-foreground">{text}</p></div>
       {children}
     </div>
