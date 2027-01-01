@@ -43,7 +43,7 @@ export function BillRecord() {
   const pay = useMutation({
     mutationFn: ({ bill, reference }: { bill: Bill; reference: string }) => rpc<{ status: string }>('finance_request', { p_kind: 'bill_payment', p_business: bill.business, p_title: `Pay ${bill.contacts?.name ?? bill.bill_number}`, p_reason: `Bill ${bill.metadata.supplier_number || bill.bill_number}`,
       p_amount: Number(amount ?? bill.balance_due), p_details: { bill_id: bill.id, method, reference } }),
-    onSuccess: (row) => toast.success(row.status === 'approved' ? 'The payment is in the ledger' : 'Sent to the owner for approval'),
+    onSuccess: (row) => toast.success(row.status === 'approved' ? 'The payment is in the ledger' : 'Sent for approval'),
   });
   return (
     <Page title="Supplier bill" back={{ to: `/${business}/money-out?show=bills`, label: 'Bills' }}>
@@ -122,7 +122,7 @@ function BillForm({ business }: { business: string }) {
         supplier_id: supplier, supplier_number: form.supplier_number, issue_date: form.issue_date, due_date: form.due_date || null, notes: form.notes, receipt_id: path ?? null,
         lines: lines.map(({ key: _, ...line }) => ({ ...line, quantity: Number(line.quantity) || 1, unit_price: Number(line.unit_price), tax_amount: Number(line.tax_amount) || 0 })) } });
     },
-    onSuccess: (row) => { toast.success(row.status === 'approved' ? 'The bill is saved' : 'Sent to the owner for approval'); navigate(`/${business}/money-out?show=bills`); },
+    onSuccess: (row) => { toast.success(row.status === 'approved' ? 'The bill is saved' : 'Sent for approval'); navigate(`/${business}/money-out?show=bills`); },
   });
   return (
     <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>

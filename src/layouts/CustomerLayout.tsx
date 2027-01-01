@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { CustomerSidebar } from '@/components/customer/CustomerSidebar';
 import { AdminTopBar } from '@/components/admin/AdminTopBar';
+import { InstallPrompt } from '@/components/shared/InstallPrompt';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 const CustomerLayout = () => {
@@ -15,6 +16,7 @@ const CustomerLayout = () => {
             <Outlet />
           </ErrorBoundary>
         </div>
+        <InstallPrompt />
       </SidebarInset>
     </SidebarProvider>
   );

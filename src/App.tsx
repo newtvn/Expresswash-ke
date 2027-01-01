@@ -8,7 +8,15 @@ import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
 import { SessionTimeoutWarning } from '@/components/SessionTimeout';
 import { UserRole } from '@/types';
+import { getDefaultRouteForRole } from '@/config/permissions';
 import { useAuthStore } from '@/stores/authStore';
+
+/** Where the installed app opens: each person's own first page. */
+function AppHome() {
+  const { user, isAuthenticated, isLoading } = useAuthStore();
+  if (isLoading) return null;
+  return <Navigate to={isAuthenticated && user ? getDefaultRouteForRole(user.role) : '/sign-in'} replace />;
+}
 
 /** An old address goes to its new one and keeps what was asked for. */
 function Moved({ to }: { to: string }) {
@@ -172,6 +180,7 @@ const App = () => {
             </Route>
 
             {/* Auth Routes (no layout wrapper - standalone pages) */}
+            <Route path="/app" element={<AppHome />} />
             <Route path="/sign-in" element={<SignIn />} />
             <Route path="/sign-up" element={<SignUp />} />
             <Route path="/auth/forgot-password" element={<ForgotPassword />} />

@@ -10,7 +10,8 @@ One site for the books of Expresswash and Goalhub. It lives in `finance/`, share
 
 ## Who can open it
 
-- People with the role `finance` or `super_admin` (the owner).
+- People with the role `finance`, `admin` or `super_admin` (the owner). An admin sees the books here only after the second sign-in step.
+- Above the finance limit, and for every manual entry, the owner or an admin approves. An admin never approves their own request above the limit. Only the owner signs a month, changes limits and VAT, and adds or removes people.
 - Everyone types a code from an authenticator app at each sign-in. The first sign-in shows the code to scan. The database also refuses the finance role without this step.
 - A session ends after 30 minutes without activity.
 - The owner adds and removes finance managers under Settings, People.

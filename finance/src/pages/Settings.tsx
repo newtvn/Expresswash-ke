@@ -69,7 +69,7 @@ function SettingsForm({ row, tab }: { row: Settings; tab: 'limits' | 'vat' }) {
     <form onSubmit={(event) => { event.preventDefault(); save.mutate(); }}><Panel className="space-y-4">
       <h2 className="text-lg font-semibold">{businessName(row.business)}</h2>
       {tab === 'limits' ? (
-        <AmountField label="Finance can approve up to (KES)" required disabled={off} value={form.approval_limit} onValue={set('approval_limit')} hint={`Now ${kes(row.approval_limit)}. Above this, and for every manual entry, the owner approves.`} />
+        <AmountField label="Finance can approve up to (KES)" required disabled={off} value={form.approval_limit} onValue={set('approval_limit')} hint={`Now ${kes(row.approval_limit)}. Above this, and for every manual entry, the owner or an admin approves.`} />
       ) : <>
         <Choice label="Registered for VAT" disabled={off} value={form.vat_registered} onValue={set('vat_registered')} options={{ yes: 'Yes', no: 'No' }} />
         {form.vat_registered === 'yes' && <><AmountField label="VAT rate (%)" disabled={off} max="100" value={form.vat_rate} onValue={set('vat_rate')} /><TextField label="KRA PIN" disabled={off} pattern="[A-Za-z][0-9]{9}[A-Za-z]" title="One letter, nine numbers and one letter" value={form.vat_pin} onValue={set('vat_pin')} /></>}
@@ -90,7 +90,7 @@ function People() {
     {person?.owner && <form onSubmit={(event) => { event.preventDefault(); change.mutate({ email, access: true }); }}><Panel className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
       <TextField label="Add a finance manager" type="email" required value={email} onValue={setEmail} hint="They first make an account on the Expresswash site with this email." /><BusyButton type="submit" size="lg" busy={change.isPending}>Give access</BusyButton></Panel></form>}
     <Load query={people}>{(rows) => <Table label="People" rows={rows} rowKey={(row) => row.id} empty="Nobody has access yet." columns={[
-      { head: 'Name', cell: (row) => <>{row.name}<span className="block text-muted-foreground">{row.email}</span></> }, { head: 'Access', cell: (row) => <Tag strong={row.role === 'super_admin'}>{row.role === 'super_admin' ? 'Owner' : 'Finance manager'}</Tag> },
+      { head: 'Name', cell: (row) => <>{row.name}<span className="block text-muted-foreground">{row.email}</span></> }, { head: 'Access', cell: (row) => <Tag strong={row.role === 'super_admin'}>{{ super_admin: 'Owner', admin: 'Admin' }[row.role] ?? 'Finance manager'}</Tag> },
       { head: 'Last sign-in', wide: true, cell: (row) => moment(row.last_login_at) || 'Not yet' },
       ...(person?.owner ? [{ head: 'Change', cell: (row: PersonRow) => row.role === 'finance' && <ReasonDialog optional trigger={<Button size="sm" variant="outline">Remove</Button>} title={`Remove ${row.name}`} text="They can no longer open the portal. What they did stays in the history." action="Remove access" busy={change.isPending} onConfirm={(_, close) => change.mutate({ email: row.email, access: false }, { onSuccess: close })} /> }] : [])]} />}</Load>
   </>;

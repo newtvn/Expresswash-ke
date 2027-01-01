@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { LayoutHeader } from '@/components/layout/LayoutHeader';
 import { DriverPresenceProvider } from '@/hooks/useDriverPresence';
-import { InstallPrompt } from '@/components/driver/InstallPrompt';
+import { InstallPrompt } from '@/components/shared/InstallPrompt';
 
 const bottomNavItems = [
   { name: 'Home', href: '/driver/dashboard', icon: Home },

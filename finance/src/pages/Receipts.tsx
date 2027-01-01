@@ -36,7 +36,7 @@ export function Receipts() {
           ...(readOnly ? [{ head: 'Business', cell: (row: Receipt) => businessName(row.business) }] : []),
           { head: 'Sent by', wide: true, cell: (row) => row.who },
           { head: 'For', wide: true, cell: (row) => <>{words(row.category)}{row.vehicle_plate && <span className="block text-muted-foreground">{row.vehicle_plate}</span>}</> },
-          { head: 'Look at', cell: (row) => <span className="flex flex-wrap gap-1">{row.checks.length > 0 && <Tag strong>{row.checks.length === 1 ? '1 thing to check' : `${row.checks.length} things to check`}</Tag>}{row.needs_owner && row.status === 'waiting' && <Tag>Owner approves</Tag>}</span> },
+          { head: 'Look at', cell: (row) => <span className="flex flex-wrap gap-1">{row.checks.length > 0 && <Tag strong>{row.checks.length === 1 ? '1 thing to check' : `${row.checks.length} things to check`}</Tag>}{row.needs_owner && row.status === 'waiting' && <Tag>Owner or admin approves</Tag>}</span> },
           { head: 'Amount', number: true, cell: (row) => money(row.amount) },
         ]} />
         <Pager page={page} count={data.count} onPage={(value) => set({ page: String(value || '') })} />
@@ -93,7 +93,7 @@ function ReceiptCheck({ row }: { row: Receipt }) {
     onSuccess: () => toast.success('Marked as paid back'),
   });
   useEffect(() => { window.scrollTo(0, 0); }, [row.id]);
-  const blocked = (row.needs_owner && !person?.owner) || (row.mine && !person?.owner);
+  const blocked = (row.needs_owner && !person?.approver) || (row.mine && !person?.owner);
   const open = row.status === 'waiting' && !readOnly;
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -109,7 +109,7 @@ function ReceiptCheck({ row }: { row: Receipt }) {
               <TextField label="Date on the receipt" type="date" required max={today()} value={fields.receipt_date} onValue={set('receipt_date')} />
               <TextField className="sm:col-span-2" label="Shop or station" value={fields.supplier} onValue={set('supplier')} />
             </Panel>
-            {blocked && <p className="text-sm text-muted-foreground">{row.mine ? 'Someone else has to approve your own receipt.' : 'This is above your limit, so the owner approves it.'}</p>}
+            {blocked && <p className="text-sm text-muted-foreground">{row.mine ? 'Someone else has to approve your own receipt.' : 'This is above your limit, so the owner or an admin approves it.'}</p>}
             <div className="flex gap-2">
               <BusyButton type="submit" size="lg" className="flex-1" busy={decide.isPending} disabled={blocked}>Approve and post</BusyButton>
               <ReasonDialog trigger={<Button type="button" size="lg" variant="outline">Decline</Button>} title="Decline this receipt" text="They see your reason and can send it again." action="Decline" busy={decide.isPending} onConfirm={(note, close) => decide.mutate({ approve: false, note }, { onSuccess: close })} />

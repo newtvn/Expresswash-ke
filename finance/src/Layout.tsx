@@ -40,7 +40,7 @@ function Menus({ business }: { business: string }) {
       </nav>
       <div className="mt-auto border-t px-3 pt-4 text-sm">
         <p className="font-medium">{person?.name}</p>
-        <p className="text-muted-foreground">{person?.owner ? 'Owner' : 'Finance manager'}</p>
+        <p className="text-muted-foreground">{person?.owner ? 'Owner' : person?.approver ? 'Admin' : 'Finance manager'}</p>
         <Button variant="ghost" className="-ml-3 mt-1" onClick={() => signOut()}><LogOut className="mr-2 h-4 w-4" />Sign out</Button>
       </div>
     </div>

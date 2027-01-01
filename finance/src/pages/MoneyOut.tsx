@@ -118,7 +118,7 @@ function ExpenseForm({ business }: { business: string }) {
   const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
   const save = useMutation({
     mutationFn: () => rpc<{ status: string }>('finance_add_expense', { p_business: business, p_expense: { ...form, vat_amount: form.vat_amount || 0 } }),
-    onSuccess: (row) => { toast.success(row.status === 'approved' ? 'The expense is in the ledger' : 'Sent to the owner for approval'); navigate(`/${business}/money-out`); },
+    onSuccess: (row) => { toast.success(row.status === 'approved' ? 'The expense is in the ledger' : 'Sent for approval'); navigate(`/${business}/money-out`); },
   });
   return (
     <form onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
@@ -154,7 +154,7 @@ function TransferForm({ business, other }: { business: string; other: string }) 
   const save = useMutation({
     mutationFn: () => rpc<{ status: string }>('finance_request', { p_kind: 'transfer', p_business: business, p_title: form.title, p_reason: form.reason, p_amount: Number(form.amount),
       p_details: { for_business: other, method: form.method, category: kind === 'settle' ? 'settle' : form.category, entry_date: form.entry_date } }),
-    onSuccess: (row) => { toast.success(row.status === 'approved' ? 'Both books are updated' : 'Sent to the owner for approval'); navigate(`/${business}/money-out`); },
+    onSuccess: (row) => { toast.success(row.status === 'approved' ? 'Both books are updated' : 'Sent for approval'); navigate(`/${business}/money-out`); },
   });
   return (
     <form onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>

@@ -2,7 +2,7 @@
   "name": "Express Carpets & Upholstery",
   "short_name": "ExpressCarpets",
   "description": "Professional carpet, sofa, mattress & upholstery cleaning in Nairobi & Kitengela. Get instant quotes and real-time order tracking.",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -28,36 +28,56 @@
       "purpose": "maskable"
     }
   ],
-  "categories": ["business", "lifestyle"],
+  "categories": [
+    "business",
+    "lifestyle"
+  ],
   "shortcuts": [
     {
-      "name": "Book a Cleaning",
+      "name": "Book a pickup",
       "short_name": "Book",
-      "description": "Schedule a new cleaning service",
-      "url": "/",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+      "url": "/portal/request-pickup/items",
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "Our Services",
-      "short_name": "Services",
-      "description": "View all cleaning services",
-      "url": "/services",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+      "name": "Driver jobs",
+      "short_name": "Jobs",
+      "url": "/driver/jobs",
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "Track Order",
+      "name": "Track an order",
       "short_name": "Track",
-      "description": "Track your cleaning order",
       "url": "/track",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "Contact Us",
+      "name": "Contact us",
       "short_name": "Contact",
-      "description": "Get in touch with us",
       "url": "/contact",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ],
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "id": "/"
 }

@@ -79,7 +79,21 @@ SELECT t.be(:adm);
 INSERT INTO expenses (category, amount, description, payment_method, expense_date, status, created_by, business) VALUES ('rent', 50000, 'Rent', 'bank_transfer', nairobi_today(), 'approved', :adm, 'expresswash');
 SELECT t.ok('a new expense always waits', (SELECT status = 'pending' FROM expenses WHERE description = 'Rent'));
 SELECT t.refused('status by hand', 'UPDATE expenses SET status = ''approved'' WHERE description = ''Rent''');
-SELECT t.refused('admin above the limit', 'SELECT approve_and_post_expense(id) FROM expenses WHERE description = ''Rent''');
+SELECT t.refused('admin above the limit without the second step', 'SELECT approve_and_post_expense(id) FROM expenses WHERE description = ''Rent''');
+
+-- With the second step an admin approves any amount, but not their own.
+SELECT t.be(:adm, 'aal2');
+SELECT t.refused('admin approves their own above the limit', 'SELECT approve_and_post_expense(id) FROM expenses WHERE description = ''Rent''');
+SELECT t.refused('admin changes the limit', 'SELECT finance_save_settings(''goalhub'', ''{"approval_limit": 1}'')');
+SELECT t.refused('admin gives finance access', 'SELECT finance_set_person(''d1@t.test'', TRUE)');
+SELECT t.ok('own large request waits', finance_add_expense('goalhub', jsonb_build_object('category', 'rent', 'amount', 60000, 'description', 'Pitch rent', 'payment_method', 'bank_transfer', 'expense_date', nairobi_today()))->>'status' = 'pending');
+SELECT t.be(:fin, 'aal2');
+SELECT finance_add_expense('expresswash', jsonb_build_object('category', 'other', 'amount', 90000, 'description', 'Big machine', 'payment_method', 'bank_transfer', 'expense_date', nairobi_today()))->>'id' AS big \gset
+SELECT t.refused('finance approves it', format('SELECT approve_and_post_expense(%L)', :'big'));
+SELECT t.be(:adm, 'aal2'); SELECT approve_and_post_expense(:'big');
+SELECT t.ok('an admin approves any amount from finance', (SELECT status = 'approved' FROM expenses WHERE id = :'big'));
+SELECT t.ok('the admin was told', EXISTS (SELECT 1 FROM notifications WHERE user_id = :adm AND type = 'approval' AND message LIKE 'Big machine%'));
+SELECT reverse_journal_entry(id, nairobi_today(), 'test') FROM ledger_journal_entries WHERE source_id = :'big' AND status = 'posted';
 
 -- Goalhub events
 RESET ROLE; SELECT set_config('request.jwt.claims', '{"role":"service_role"}', TRUE);

@@ -92,7 +92,7 @@ const newLine = () => ({ key: crypto.randomUUID(), account_id: '', debit: '', cr
 export function NewEntry() {
   const { business } = useBusiness();
   return (
-    <Page title="Manual entry" sub="For things no app records, such as opening balances. The owner approves every manual entry." back={{ to: `/${business}/ledger`, label: 'Ledger' }}>
+    <Page title="Manual entry" sub="For things no app records, such as opening balances. The owner or an admin approves every manual entry, and never their own unless they are the owner." back={{ to: `/${business}/ledger`, label: 'Ledger' }}>
       <ChooseBusiness>{(slug) => <EntryForm business={slug} />}</ChooseBusiness>
     </Page>
   );
@@ -114,7 +114,7 @@ function EntryForm({ business }: { business: string }) {
   const save = useMutation({
     mutationFn: () => rpc<{ status: string }>('finance_request', { p_kind: 'journal', p_business: business, p_title: title, p_reason: reason, p_amount: sum('debit'), p_details: {
       entry_date: date, lines: used.map((line) => ({ account_id: line.account_id, debit: Number(line.debit) || 0, credit: Number(line.credit) || 0, description: line.description || title })) } }),
-    onSuccess: (result) => { toast.success(result.status === 'approved' ? 'The entry is in the ledger' : 'Sent to the owner for approval'); navigate(`/${business}/${result.status === 'approved' ? 'ledger' : 'approvals'}`); },
+    onSuccess: (result) => { toast.success(result.status === 'approved' ? 'The entry is in the ledger' : 'Sent for approval'); navigate(`/${business}/${result.status === 'approved' ? 'ledger' : 'approvals'}`); },
   });
   return (
     <form className="space-y-6" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
@@ -135,7 +135,7 @@ function EntryForm({ business }: { business: string }) {
         <Button type="button" variant="outline" onClick={() => setLines((current) => [...current, newLine()])}><Plus className="mr-2 h-4 w-4" />Add a line</Button>
       </div>
       <p role="status" className="tabular-nums">{difference === 0 ? `Debits and credits are equal: ${money(sum('debit'))}` : `The two sides differ by ${money(Math.abs(difference))}`}</p>
-      <BusyButton type="submit" size="lg" busy={save.isPending} disabled={!ready}>{person?.owner ? 'Save the entry' : 'Send to the owner'}</BusyButton>
+      <BusyButton type="submit" size="lg" busy={save.isPending} disabled={!ready}>{person?.owner ? 'Save the entry' : 'Send for approval'}</BusyButton>
     </form>
   );
 }

@@ -29,7 +29,7 @@ export function SignIn() {
   if (step === 'in') return <Navigate to={next} replace />;
   if (step === 'code') return <Navigate to="/sign-in/code" replace state={{ from: next }} />;
   return (
-    <Box title="Sign in" text="For the finance manager and the owner.">
+    <Box title="Sign in" text="For the finance manager, admins and the owner.">
       {notice && <p role="status" className="rounded-xl border bg-secondary p-3 text-sm">{notice}</p>}
       <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); submit.mutate(); }}>
         <TextField label="Email" type="email" autoComplete="username" required autoFocus value={email} onValue={setEmail} />

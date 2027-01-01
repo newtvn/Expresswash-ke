@@ -42,7 +42,7 @@ export function Approvals() {
           { head: 'What', cell: (row) => <><TextLink to={`/${row.business}/approvals/${row.id}`}>{row.title}</TextLink><span className="block text-muted-foreground">{KINDS[row.kind]}</span></> },
           ...(readOnly ? [{ head: 'Business', cell: (row: Waiting) => businessName(row.business) }] : []),
           { head: 'Asked by', wide: true, cell: (row) => <>{row.who}<span className="block text-muted-foreground">{moment(row.at)}</span></> },
-          { head: 'Who decides', wide: true, cell: (row) => <Tag strong={row.needs_owner}>{row.needs_owner ? 'Owner' : 'Finance or owner'}</Tag> },
+          { head: 'Who decides', wide: true, cell: (row) => <Tag strong={row.needs_owner}>{row.needs_owner ? 'Owner or admin' : 'Finance, admin or owner'}</Tag> },
           { head: 'Amount', number: true, cell: (row) => money(row.amount) },
         ]} />
       )}</Load>
@@ -117,7 +117,8 @@ function Decision({ item, details, next }: { item: Waiting; details: Request | n
     },
     onSuccess: (_, { approve }) => { toast.success(approve ? 'Approved' : 'Declined'); navigate(`/${business}/approvals${next ? `/${next.id}` : ''}`); },
   });
-  const blocked = !person?.owner && (item.needs_owner || (item.mine && item.kind === 'expense'));
+  const own = item.mine && !person?.owner && (item.needs_owner || item.kind === 'expense');
+  const blocked = own || (item.needs_owner && !person?.approver);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <Panel>
@@ -126,7 +127,7 @@ function Decision({ item, details, next }: { item: Waiting; details: Request | n
         <Facts rows={[['Business', businessName(item.business)], ['Reason', item.detail], ['Asked by', item.who], ['When', moment(item.at)], ['Date', day(item.day)], ...extraFacts(details)]} />
         {readOnly ? <p className="pt-4"><TextLink to={`/${item.business}/approvals/${item.id}`}>{`Open in ${businessName(item.business)} to decide`}</TextLink></p> : (
           <div className="space-y-3 pt-4">
-            {blocked && <p className="text-sm text-muted-foreground">{item.needs_owner ? 'Only the owner can approve this.' : 'Someone else has to approve your own request.'}</p>}
+            {blocked && <p className="text-sm text-muted-foreground">{own ? 'Someone else has to approve your own request.' : 'The owner or an admin approves this.'}</p>}
             <div className="flex gap-2">
               <BusyButton size="lg" className="flex-1" busy={decide.isPending} disabled={blocked || (item.kind === 'expense' && receipt.isPending)} onClick={() => decide.mutate({ approve: true, note: '' })}>{item.kind === 'cash_handin' ? 'I received this cash' : 'Approve'}</BusyButton>
               <ReasonDialog trigger={<Button size="lg" variant="outline">Decline</Button>} title="Decline this" text="The person who asked sees your reason." action="Decline" busy={decide.isPending} onConfirm={(note, close) => decide.mutate({ approve: false, note }, { onSuccess: close })} />

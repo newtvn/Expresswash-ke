@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 const IDLE_MINUTES = 30;
 const LAST_ACTIVE = 'finance-last-active';
 
-export interface Person { id: string; name: string; email: string; owner: boolean }
+export interface Person { id: string; name: string; email: string; owner: boolean; /** The owner or an admin: approves any amount that someone else asked for. */ approver: boolean }
 type Step = 'loading' | 'password' | 'code' | 'in';
 interface Session {
   step: Step; person: Person | null; notice: string;
@@ -22,11 +22,11 @@ async function readSession(): Promise<{ step: Step; person: Person | null }> {
   if (!session) return { step: 'password', person: null };
   const { data: profile, error } = await supabase.from('profiles').select('id, name, email, role, is_active').eq('id', session.user.id).single();
   if (error && error.code !== 'PGRST116') throw new Error('We could not check your access. Check your connection and try again.');
-  if (!profile || profile.is_active === false || !['finance', 'super_admin'].includes(profile.role)) {
+  if (!profile || profile.is_active === false || !['finance', 'admin', 'super_admin'].includes(profile.role)) {
     await supabase.auth.signOut({ scope: 'local' });
     throw new Error('This account cannot open the finance portal. Ask the owner to add you.');
   }
-  const person = { id: profile.id, name: profile.name || profile.email, email: profile.email, owner: profile.role === 'super_admin' };
+  const person = { id: profile.id, name: profile.name || profile.email, email: profile.email, owner: profile.role === 'super_admin', approver: profile.role !== 'finance' };
   const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   return { step: level?.currentLevel === 'aal2' ? 'in' : 'code', person };
 }
