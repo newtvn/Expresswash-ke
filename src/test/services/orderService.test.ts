@@ -24,6 +24,7 @@ const mockItems = [
 
 const mockSupabase = vi.hoisted(() => ({
   from: vi.fn(),
+  rpc: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase', () => ({ supabase: mockSupabase }));
@@ -34,38 +35,23 @@ describe('orderService', () => {
   });
 
   describe('trackOrder', () => {
-    it('returns order data on valid tracking code', async () => {
-      mockSupabase.from.mockImplementation((table: string) => {
-        if (table === 'orders') {
-          return {
-            select: vi.fn().mockReturnThis(),
-            ilike: vi.fn().mockReturnThis(),
-            single: vi.fn().mockResolvedValue({ data: mockOrder, error: null }),
-          };
-        }
-        if (table === 'order_items') {
-          return {
-            select: vi.fn().mockReturnThis(),
-            eq: vi.fn().mockResolvedValue({ data: mockItems, error: null }),
-          };
-        }
-        return { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: null, error: null }) };
+    it('returns progress on a valid tracking code', async () => {
+      mockSupabase.rpc.mockResolvedValue({
+        data: { ...mockOrder, customer_name: undefined, driver_first_name: 'John', items: mockItems, history: [] },
+        error: null,
       });
 
-      const result = await trackOrder('EW-2025-12345');
+      const result = await trackOrder(' EW-2025-12345 ');
 
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('track_order', { p_code: 'EW-2025-12345' });
       expect(result.success).toBe(true);
       expect(result.order?.trackingCode).toBe('EW-2025-12345');
-      expect(result.order?.customerName).toBe('Test Customer');
+      expect(result.order?.driverName).toBe('John');
       expect(result.order?.items).toHaveLength(2);
     });
 
     it('returns error on invalid tracking code', async () => {
-      mockSupabase.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        ilike: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({ data: null, error: { message: 'Not found' } }),
-      });
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
 
       const result = await trackOrder('INVALID-CODE');
 
@@ -82,7 +68,7 @@ describe('orderService', () => {
           return {
             select: vi.fn().mockReturnThis(),
             ilike: vi.fn().mockReturnThis(),
-            single: vi.fn().mockResolvedValue({ data: deliveredOrder, error: null }),
+            maybeSingle: vi.fn().mockResolvedValue({ data: deliveredOrder, error: null }),
           };
         }
         return { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: null, error: null }) };
@@ -91,7 +77,7 @@ describe('orderService', () => {
       const result = await cancelOrder('EW-2025-12345');
 
       expect(result.success).toBe(false);
-      expect(result.message).toContain('Cannot cancel');
+      expect(result.message).toContain('already been collected');
     });
   });
 });

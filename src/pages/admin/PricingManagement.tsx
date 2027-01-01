@@ -54,6 +54,7 @@ const PricingManagement = () => {
   // Other Settings State
   const [vatRate, setVatRate] = useState(PRICING.vatRate * 100); // Convert to percentage
   const [minimumOrder, setMinimumOrder] = useState(PRICING.minimumOrder);
+  const [expressFee, setExpressFee] = useState(500);
 
   // Service catalog state (descriptions + photos per item type)
   const [catalog, setCatalog] = useState<Record<string, { description: string; photoUrl: string }>>({
@@ -155,6 +156,7 @@ const PricingManagement = () => {
       setDeliveryFees(config.deliveryFees);
       setVatRate(config.vatRate * 100);
       setMinimumOrder(config.minimumOrder);
+      setExpressFee(config.expressFee ?? 500);
     }
   }, [pricingData]);
 
@@ -178,6 +180,7 @@ const PricingManagement = () => {
       deliveryFees,
       vatRate: vatRate / 100,
       minimumOrder,
+      expressFee,
     };
 
     const result = await updatePricingConfig(config, user.id);
@@ -362,6 +365,16 @@ const PricingManagement = () => {
         {/* General Settings Tab */}
         <TabsContent value="general" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Express fee</CardTitle>
+                <CardDescription>Added when the customer picks express</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Label htmlFor="express">Express fee (KES)</Label>
+                <Input id="express" type="number" step="50" min="0" value={expressFee} onChange={(e) => setExpressFee(parseFloat(e.target.value) || 0)} className="font-mono" disabled={!canEditPricing} />
+              </CardContent>
+            </Card>
             <Card>
               <CardHeader>
                 <CardTitle>VAT Rate</CardTitle>

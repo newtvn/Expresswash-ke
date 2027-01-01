@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader, EmptyState, Paginator } from '@/components/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,9 +21,7 @@ import {
   Search,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { getProcessingItemsPage, performQualityCheck, updateItemStage } from '@/services/warehouseService';
-import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/lib/supabase';
+import { getProcessingItemsPage, recordQualityCheck } from '@/services/warehouseService';
 import { ProcessingItem } from '@/types';
 
 const checklistItems = [
@@ -36,15 +35,16 @@ const checklistItems = [
 ];
 
 const QualityControl = () => {
-  const { user } = useAuth();
+  const { order } = useParams();
+  const navigate = useNavigate();
   const qc = useQueryClient();
 
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const [checklist, setChecklist] = useState<Record<string, boolean>>({});
   const [notes, setNotes] = useState('');
   const [page, setPage] = useState(0);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState(order ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(order ?? '');
   const pageSize = 20;
 
   useEffect(() => {
@@ -55,6 +55,9 @@ const QualityControl = () => {
     setPage(0);
     setSelectedItem(null);
   }, [debouncedSearch]);
+
+  // The address names one order. Its items are shown, and the search box can clear it.
+  useEffect(() => { if (order) { setSearch(order); setDebouncedSearch(order); } }, [order]);
 
   const { data: qcPage, isLoading } = useQuery({
     queryKey: ['warehouse', 'processing', 'quality_check', page, debouncedSearch],
@@ -82,19 +85,7 @@ const QualityControl = () => {
   const approveMutation = useMutation({
     mutationFn: async () => {
       if (!currentItem) throw new Error('No item selected');
-      const result = await performQualityCheck(
-        currentItem.id,
-        true,
-        notes || 'All checks passed',
-        user?.name ?? 'QC Inspector',
-      );
-      if (!result.success) throw new Error('QC approval failed');
-
-      // Update order status to quality_approved (9)
-      await supabase
-        .from('orders')
-        .update({ status: 9, updated_at: new Date().toISOString() })
-        .ilike('tracking_code', currentItem.orderNumber);
+      await recordQualityCheck(currentItem.id, true, notes || 'All checks passed');
     },
     onSuccess: () => {
       toast.success(`${currentItem?.itemName} passed QC — moved to dispatch`);
@@ -107,22 +98,7 @@ const QualityControl = () => {
   const rejectMutation = useMutation({
     mutationFn: async () => {
       if (!currentItem) throw new Error('No item selected');
-      // Record failed QC
-      await performQualityCheck(
-        currentItem.id,
-        false,
-        notes || 'Failed inspection — sent back for re-processing',
-        user?.name ?? 'QC Inspector',
-        failedChecks,
-      );
-      // Move item back to washing stage
-      await updateItemStage(currentItem.id, 'washing');
-
-      // Update order status back to in_washing (6)
-      await supabase
-        .from('orders')
-        .update({ status: 6, updated_at: new Date().toISOString() })
-        .ilike('tracking_code', currentItem.orderNumber);
+      await recordQualityCheck(currentItem.id, false, notes || 'Did not pass the inspection', failedChecks);
     },
     onSuccess: () => {
       toast.error(`${currentItem?.itemName} failed QC — sent back for re-processing`);
@@ -149,7 +125,7 @@ const QualityControl = () => {
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search QC queue..." className="pl-9" />
+        <Input value={search} onChange={(event) => { setSearch(event.target.value); if (order) navigate('/warehouse/quality-control', { replace: true }); }} placeholder="Search QC queue..." className="pl-9" />
       </div>
 
       {isLoading ? (

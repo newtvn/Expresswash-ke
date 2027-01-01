@@ -10,7 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/config/routes';
 import { getCustomerOrders } from '@/services/orderService';
 import { getLoyaltyAccount } from '@/services/loyaltyService';
-import { ShoppingCart, Award, Wallet, Plus, MapPin, Gift } from 'lucide-react';
+import { ShoppingCart, Award, Wallet, Plus, MapPin, Gift, RotateCcw } from 'lucide-react';
 import { getOrderStatusBadgeKey } from '@/constants/orderStatus';
 
 export const Dashboard = () => {
@@ -60,7 +60,7 @@ export const Dashboard = () => {
                 <div className="text-center py-8 text-muted-foreground">
                   <ShoppingCart className="h-10 w-10 mx-auto mb-2 opacity-40" />
                   <p className="text-sm">No orders yet. Place your first order!</p>
-                  <Button className="mt-4" onClick={() => navigate(ROUTES.CUSTOMER_ORDERS)}>
+                  <Button className="mt-4" onClick={() => navigate(ROUTES.CUSTOMER_REQUEST_PICKUP)}>
                     <Plus className="mr-2 h-4 w-4" /> Place Order
                   </Button>
                 </div>
@@ -97,9 +97,14 @@ export const Dashboard = () => {
               <CardTitle className="text-lg font-semibold">Quick Actions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button className="w-full justify-start" onClick={() => navigate(ROUTES.CUSTOMER_ORDERS)}>
+              <Button className="w-full justify-start" onClick={() => navigate(ROUTES.CUSTOMER_REQUEST_PICKUP)}>
                 <Plus className="mr-2 h-4 w-4" /> New Order
               </Button>
+              {orders[0] && (
+                <Button variant="outline" className="w-full justify-start" onClick={() => navigate(`/portal/request-pickup/items?repeat=${orders[0].trackingCode}`)}>
+                  <RotateCcw className="mr-2 h-4 w-4" /> Repeat last order
+                </Button>
+              )}
               <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/track')}>
                 <MapPin className="mr-2 h-4 w-4" /> Track Order
               </Button>

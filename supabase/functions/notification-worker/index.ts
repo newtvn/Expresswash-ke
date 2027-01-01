@@ -14,6 +14,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { logger } from '../_shared/logger.ts';
 import { checkRateLimit, createRateLimitResponse, RATE_LIMITS } from '../_shared/rateLimiter.ts';
+import { isServerCall } from '../_shared/serverCall.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -58,7 +59,7 @@ serve(async (req: Request) => {
   }
 
   const authHeader = req.headers.get('authorization') || '';
-  if (authHeader !== `Bearer ${supabaseServiceKey}`) {
+  if (!(await isServerCall(req))) {
     return jsonResponse({ error: 'Service role authorization required' }, 401);
   }
 
@@ -96,7 +97,7 @@ serve(async (req: Request) => {
 
     for (const row of rows) {
       try {
-        const rendered = await renderOutboxMessage(row);
+        const rendered = await renderOutboxMessage(row, authHeader);
         const delivery = await deliver(row, rendered.subject, rendered.body, rendered.html);
 
         await markAttempt(supabase, row.id, {
@@ -147,7 +148,7 @@ serve(async (req: Request) => {
   }
 });
 
-async function renderOutboxMessage(row: OutboxRow): Promise<{ subject: string; body: string; html: string }> {
+async function renderOutboxMessage(row: OutboxRow, authHeader: string): Promise<{ subject: string; body: string; html: string }> {
   const payload = row.payload ?? {};
 
   if (row.event_type === 'invoice.sent' && row.aggregate_type === 'invoice') {
@@ -207,8 +208,7 @@ async function renderOutboxMessage(row: OutboxRow): Promise<{ subject: string; b
     const response = await fetch(`${supabaseUrl}/functions/v1/generate-pdf`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${supabaseServiceKey}`,
-        apikey: supabaseServiceKey,
+        Authorization: authHeader,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ type, id }),

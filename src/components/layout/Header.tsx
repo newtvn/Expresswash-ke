@@ -18,9 +18,9 @@ const Header = () => {
   const { user, isAuthenticated } = useAuthStore();
 
   const navLinks = [
-    { name: "Services", href: "/#services" },
-    { name: "How It Works", href: "/#process" },
-    { name: "Pricing", href: "/#pricing" },
+    { name: "Services", href: "/services" },
+    { name: "How It Works", href: "/how-it-works" },
+    { name: "Pricing", href: "/pricing" },
     { name: "Track Order", href: "/track" },
   ];
 

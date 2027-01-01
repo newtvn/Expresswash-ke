@@ -95,9 +95,9 @@ export const ORDER_STATUS_VARIANTS: Record<
  * Maps numeric status to the snake_case key expected by StatusBadge
  */
 const ORDER_STATUS_BADGE_KEYS: Record<number, string> = {
-  1: 'pending_quote',
-  2: 'quote_sent',
-  3: 'quote_accepted',
+  1: 'pending',
+  2: 'confirmed',
+  3: 'driver_assigned',
   4: 'pickup_scheduled',
   5: 'picked_up',
   6: 'in_washing',

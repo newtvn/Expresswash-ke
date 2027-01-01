@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Search, Package, XCircle } from "lucide-react";
 import { AnimatedButton } from "@/components/ui/animated-button";
@@ -29,22 +30,19 @@ const TrackOrder = () => {
     canonical: 'https://expresscarpets.co.ke/track',
   });
 
-  const [trackingCode, setTrackingCode] = useState("");
+  const { code } = useParams();
+  const navigate = useNavigate();
+  const [trackingCode, setTrackingCode] = useState(code ?? "");
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleTrack = async () => {
-    if (!trackingCode.trim()) {
-      setError("Please enter a tracking code");
-      return;
-    }
-
+  const load = useCallback(async (wanted: string) => {
     setIsLoading(true);
     setError("");
 
     try {
-      const response = await trackOrder(trackingCode);
+      const response = await trackOrder(wanted);
 
       if (response.success && response.order) {
         setOrder(response.order);
@@ -58,6 +56,19 @@ const TrackOrder = () => {
     } finally {
       setIsLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    if (!code) { setOrder(null); return; }
+    setTrackingCode(code);
+    void load(code);
+  }, [code, load]);
+
+  const handleTrack = () => {
+    const wanted = trackingCode.trim().toUpperCase();
+    if (!wanted) { setError("Please enter a tracking code"); return; }
+    if (wanted === code) void load(wanted);
+    else navigate(`/track/${encodeURIComponent(wanted)}`);
   };
 
   const currentStage = order
@@ -91,7 +102,7 @@ const TrackOrder = () => {
         <div className="max-w-xl mx-auto mb-12">
           <div className="flex gap-3">
             <Input
-              placeholder="Enter tracking code (e.g., EW-2024-00123)"
+              placeholder="Tracking code"
               value={trackingCode}
               onChange={(e) => setTrackingCode(e.target.value)}
               className="h-12 text-base rounded-xl border-slate-200 focus:border-brand-blue focus:ring-brand-blue/20"
@@ -123,7 +134,7 @@ const TrackOrder = () => {
             </p>
           )}
           <p className="text-xs text-slate-400 text-center mt-3">
-            Enter a tracking code like &ldquo;EW-2026-XXXXX&rdquo; from your order confirmation
+            The code starts with EW and is in your order confirmation
           </p>
         </div>
 

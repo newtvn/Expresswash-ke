@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { PageHeader, StatusBadge } from '@/components/shared';
 import { Card, CardContent } from '@/components/ui/card';
@@ -57,7 +58,7 @@ export const Invoices = () => {
               <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{inv.invoiceNumber}</span>
+                    <Link to={`/portal/invoices/${inv.id}`} className="font-semibold text-sm text-primary hover:underline">{inv.invoiceNumber}</Link>
                     <StatusBadge status={inv.status} />
                   </div>
                   <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">

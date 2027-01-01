@@ -11,6 +11,8 @@ export interface StartPaymentRequest {
   merchantReference: string;
   description: string;
   orderTrackingCode: string;
+  /** Our own payment id: the page that the customer returns to. */
+  paymentId: string;
   customer: PaymentCustomer;
 }
 
@@ -25,6 +27,8 @@ export interface StartPaymentResult {
 }
 
 export interface ProviderPaymentStatus {
+  /** False while the customer has not finished paying. */
+  final: boolean;
   provider: PaymentProviderName;
   providerPaymentId: string;
   providerReference?: string;
@@ -130,24 +134,13 @@ function splitName(name?: string | null): { firstName: string; lastName: string 
   };
 }
 
-function getCallbackUrl(orderTrackingCode: string): string {
+function getReturnUrl(paymentId: string): string {
+  const siteUrl = Deno.env.get('SITE_URL')?.trim()?.replace(/\/+$/, '');
+  if (siteUrl) return `${siteUrl}/portal/payments/${encodeURIComponent(paymentId)}`;
+
   const configured = Deno.env.get('PESAPAL_CALLBACK_URL')?.trim();
   if (configured) return configured;
-
-  const siteUrl = Deno.env.get('SITE_URL')?.trim()?.replace(/\/+$/, '');
-  if (siteUrl) {
-    return `${siteUrl}/portal/orders/${encodeURIComponent(orderTrackingCode)}`;
-  }
-
-  throw new Error('SITE_URL or PESAPAL_CALLBACK_URL is required for PesaPal callbacks');
-}
-
-function getCancellationUrl(orderTrackingCode: string): string | undefined {
-  const configured = Deno.env.get('PESAPAL_CANCELLATION_URL')?.trim();
-  if (configured) return configured;
-
-  const siteUrl = Deno.env.get('SITE_URL')?.trim()?.replace(/\/+$/, '');
-  return siteUrl ? `${siteUrl}/portal/orders/${encodeURIComponent(orderTrackingCode)}` : undefined;
+  throw new Error('SITE_URL is required for PesaPal payments');
 }
 
 function getStatusFromCode(statusCode: number): { providerStatus: string; appResultCode: number } {
@@ -160,7 +153,7 @@ function getStatusFromCode(statusCode: number): { providerStatus: string; appRes
       return { providerStatus: 'reversed', appResultCode: 3 };
     case 0:
     default:
-      return { providerStatus: 'invalid', appResultCode: 1 };
+      return { providerStatus: 'waiting', appResultCode: 1 };
   }
 }
 
@@ -193,7 +186,7 @@ class PesapalProvider implements PaymentProvider {
       currency: Deno.env.get('PAYMENT_CURRENCY')?.trim() || 'KES',
       amount: normalizeAmount(request.amount),
       description: truncate(request.description, 100),
-      callback_url: getCallbackUrl(request.orderTrackingCode),
+      callback_url: getReturnUrl(request.paymentId),
       redirect_mode: 'TOP_WINDOW',
       notification_id: notificationId,
       branch: Deno.env.get('PESAPAL_BRANCH')?.trim() || 'ExpressWash',
@@ -213,10 +206,7 @@ class PesapalProvider implements PaymentProvider {
       },
     };
 
-    const cancellationUrl = getCancellationUrl(request.orderTrackingCode);
-    if (cancellationUrl) {
-      payload.cancellation_url = cancellationUrl;
-    }
+    payload.cancellation_url = getReturnUrl(request.paymentId);
 
     const response = await fetch(`${this.baseUrl}/api/Transactions/SubmitOrderRequest`, {
       method: 'POST',
@@ -275,6 +265,7 @@ class PesapalProvider implements PaymentProvider {
       providerReference: data.merchant_reference ? String(data.merchant_reference) : undefined,
       providerStatus,
       appResultCode,
+      final: providerStatus !== 'waiting',
       resultDescription: String(data.description || data.payment_status_description || data.message || providerStatus),
       amount: data.amount === undefined || data.amount === null ? undefined : Number(data.amount),
       confirmationCode: data.confirmation_code ? String(data.confirmation_code) : undefined,

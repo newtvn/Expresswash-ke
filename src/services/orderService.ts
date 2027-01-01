@@ -4,7 +4,6 @@ import { retrySupabaseQuery } from '@/lib/retryUtils';
 import { orderLogger } from '@/lib/logger';
 import { getHolidayDates } from './holidayService';
 import { ORDER_STATUS } from '@/constants/orderStatus';
-import { calculateServerPrice } from './pricingService';
 
 export interface OrderListFilters {
   status?: number;
@@ -21,36 +20,26 @@ export interface PickupRequestItem {
   quantity: number;
   lengthInches: number;
   widthInches: number;
-  pricePerSqInch: number;
-  unitPrice: number;
-  totalPrice: number;
 }
 
+/** What the customer chose. The server works out every price. */
 export interface CreateOrderPayload {
-  customerId: string;
-  customerName: string;
-  customerPhone?: string;
+  items: PickupRequestItem[];
   zone: string;
   pickupAddress: string;
   pickupDate: string;
-  items: PickupRequestItem[];
-  subtotal: number;
-  deliveryFee: number;
-  vat: number;
-  total: number;
+  pickupLat?: number;
+  pickupLng?: number;
   notes?: string;
+  serviceType?: 'standard' | 'express';
   promoCode?: string;
-  promotionId?: string;
+  /** The same id sent twice gives one order. */
+  requestId?: string;
+  /** Office only: a walk-in, phone or WhatsApp order for someone else. */
+  customerId?: string;
+  customerName?: string;
+  customerPhone?: string;
   orderSource?: OrderSource;
-  /** When true, skip server-side pricing — caller already validated via calculateServerPrice */
-  skipServerPricing?: boolean;
-}
-
-// Generate a unique tracking code
-function generateTrackingCode(): string {
-  const year = new Date().getFullYear();
-  const random = Math.floor(10000 + Math.random() * 90000);
-  return `EW-${year}-${random}`;
 }
 
 function mapOrder(row: Record<string, unknown>, items: Record<string, unknown>[]): Order {
@@ -76,6 +65,15 @@ function mapOrder(row: Record<string, unknown>, items: Record<string, unknown>[]
     pickupAddress: (row.pickup_address as string) ?? undefined,
     subtotal: (row.subtotal as number) ?? undefined,
     deliveryFee: (row.delivery_fee as number) ?? undefined,
+    expressFee: Number(row.express_fee ?? 0),
+    discount: Number(row.discount ?? 0),
+    promoCode: (row.promo_code as string) ?? undefined,
+    serviceType: (row.service_type as string) ?? 'standard',
+    paymentStatus: (row.payment_status as string) ?? undefined,
+    pickupLat: (row.pickup_lat as number) ?? undefined,
+    pickupLng: (row.pickup_lng as number) ?? undefined,
+    driverStartedAt: (row.driver_started_at as string) ?? undefined,
+    measuredAt: (row.measured_at as string) ?? undefined,
     vat: (row.vat as number) ?? undefined,
     total: (row.total as number) ?? undefined,
     notes: (row.notes as string) ?? undefined,
@@ -216,14 +214,6 @@ export function getDeliveryFee(zone: string, loyaltyTier?: string): number {
   return PRICING.deliveryFees.other;
 }
 
-export const EXPRESS_SURCHARGE = 1000;
-
-export function getExpressSurcharge(serviceType: string, loyaltyTier?: string): number {
-  if (serviceType !== 'express') return 0;
-  if (loyaltyTier === 'platinum') return 0;
-  return EXPRESS_SURCHARGE;
-}
-
 export function getPricePerSqInch(itemType: string): number {
   const t = itemType.toLowerCase();
   return PRICING.pricePerSqInch[t] ?? PRICING.pricePerSqInch.other;
@@ -246,273 +236,63 @@ export const createOrder = async (
   payload: CreateOrderPayload,
 ): Promise<{ success: boolean; order?: Order; error?: string }> => {
   try {
-    orderLogger.info('Creating new order', {
-      customerId: payload.customerId,
-      zone: payload.zone,
-      itemCount: payload.items.length,
-      total: payload.total,
-    });
-
-    let trackingCode = generateTrackingCode();
-
-    // Ensure unique tracking code with retry logic
-    let attempts = 0;
-    while (attempts < 5) {
-      const { data: existing, error } = await retrySupabaseQuery(
-        () => supabase
-          .from('orders')
-          .select('id')
-          .eq('tracking_code', trackingCode)
-          .maybeSingle(),
-        { maxRetries: 2 }
-      );
-
-      if (error) {
-        orderLogger.error('Failed to check tracking code uniqueness', error);
-        throw error;
-      }
-
-      if (!existing) break;
-      trackingCode = generateTrackingCode();
-      attempts++;
-    }
-
-    if (attempts >= 5) {
-      orderLogger.warn('Failed to generate unique tracking code after 5 attempts');
-      return { success: false, error: 'Unable to generate tracking code. Please try again in a few moments.' };
-    }
-
     const eta = await calculateETA(payload.zone, payload.pickupDate);
-
-    // Server-side pricing validation — authoritative amounts
-    // Skip if caller already validated (e.g. RequestPickup does its own server pricing call)
-    let serverSubtotal = payload.subtotal;
-    let serverDeliveryFee = payload.deliveryFee;
-    let serverVat = payload.vat;
-    let serverTotal = payload.total;
-
-    if (!payload.skipServerPricing) {
-      try {
-        const serverItems = payload.items.map((item) => ({
+    const { data, error } = await supabase.rpc('place_order', {
+      p_order: {
+        items: payload.items.map((item) => ({
+          name: item.name,
           item_type: item.itemType,
           length_inches: item.lengthInches,
           width_inches: item.widthInches,
           quantity: item.quantity,
-        }));
-
-        const serverPrice = await calculateServerPrice(serverItems, payload.zone, payload.promoCode, payload.customerId);
-        serverSubtotal = serverPrice.subtotal;
-        serverDeliveryFee = serverPrice.delivery_fee;
-        serverVat = serverPrice.vat_amount;
-        serverTotal = serverPrice.total;
-
-        orderLogger.info('Server pricing applied', {
-          frontendTotal: payload.total,
-          serverTotal: serverPrice.total,
-        });
-      } catch (pricingErr) {
-        // If server pricing fails, fall back to frontend values
-        orderLogger.warn('Server pricing failed, using frontend values', {
-          error: pricingErr instanceof Error ? pricingErr.message : String(pricingErr),
-        });
-      }
-    }
-
-    const { data: inserted, error } = await retrySupabaseQuery(
-      () => supabase
-        .from('orders')
-        .insert({
-          tracking_code: trackingCode,
-          customer_id: payload.customerId,
-          customer_name: payload.customerName,
-          customer_phone: payload.customerPhone ?? null,
-          status: ORDER_STATUS.PENDING,
-          pickup_date: payload.pickupDate,
-          estimated_delivery: eta.date,
-          zone: payload.zone,
-          pickup_address: payload.pickupAddress,
-          subtotal: serverSubtotal,
-          delivery_fee: serverDeliveryFee,
-          vat: serverVat,
-          total: serverTotal,
-          notes: payload.notes ?? null,
-          order_source: payload.orderSource ?? 'app',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        })
-        .select()
-        .single(),
-      { maxRetries: 3 }
-    );
-
-    if (error || !inserted) {
-      orderLogger.error('Failed to create order', error || new Error('No data returned'));
-      return {
-        success: false,
-        error: error?.message ?? 'Failed to save order to database. Please check your connection and try again.',
-      };
-    }
-
-    // Insert order items with dimensions
-    if (payload.items.length > 0) {
-      const { error: itemsError } = await retrySupabaseQuery(
-        () => supabase.from('order_items').insert(
-          payload.items.map((item) => ({
-            order_id: inserted.id,
-            name: item.name,
-            quantity: item.quantity,
-            item_type: item.itemType,
-            length_inches: item.lengthInches,
-            width_inches: item.widthInches,
-            unit_price: item.unitPrice,
-            total_price: item.totalPrice,
-          })),
-        ),
-        { maxRetries: 3 }
-      );
-
-      if (itemsError) {
-        orderLogger.error('Failed to save order items, rolling back order', itemsError);
-        // Rollback order if items failed
-        await supabase.from('orders').delete().eq('id', inserted.id);
-        return { success: false, error: 'Failed to save order items. Please try submitting your order again.' };
-      }
-    }
-
-    // Update customer profile stats (non-critical, ignore errors)
-    try {
-      await supabase.rpc('increment_customer_orders', { customer_id: payload.customerId });
-    } catch (err: unknown) {
-      orderLogger.warn('Failed to increment customer order count', { error: err instanceof Error ? err.message : String(err) });
-    }
-
-    const order = await getOrderById(trackingCode);
-
-    orderLogger.info('Order created successfully', {
-      trackingCode,
-      orderId: inserted.id,
-      total: payload.total,
+        })),
+        zone: payload.zone,
+        pickup_date: payload.pickupDate,
+        pickup_address: payload.pickupAddress,
+        pickup_lat: payload.pickupLat ?? null,
+        pickup_lng: payload.pickupLng ?? null,
+        notes: payload.notes ?? null,
+        service_type: payload.serviceType ?? 'standard',
+        promo_code: payload.promoCode ?? null,
+        estimated_delivery: eta.date,
+        request_id: payload.requestId ?? null,
+        ...(payload.orderSource
+          ? {
+              order_source: payload.orderSource,
+              customer_id: payload.customerId ?? null,
+              customer_name: payload.customerName ?? null,
+              customer_phone: payload.customerPhone ?? null,
+            }
+          : {}),
+      },
     });
-
-    return { success: true, order: order ?? undefined };
+    if (error || !data) {
+      orderLogger.warn('Order not placed', { error: error?.message });
+      return { success: false, error: error?.message ?? 'Your order was not placed. Please try again.' };
+    }
+    return { success: true, order: mapOrder(data as Record<string, unknown>, []) };
   } catch (error) {
-    orderLogger.error('Unexpected error creating order', error instanceof Error ? error : new Error(String(error)));
-    return { success: false, error: 'An unexpected error occurred while creating your order' };
+    orderLogger.error('Unexpected error placing order', error instanceof Error ? error : new Error(String(error)));
+    return { success: false, error: 'Your order was not placed. Check your connection and try again.' };
   }
 };
 
+/** Public tracking shows progress only: no address, phone number or price. */
 export const trackOrder = async (trackingCode: string): Promise<TrackingResponse> => {
-  try {
-    orderLogger.info('Tracking order', { trackingCode });
-
-    const { data: order, error } = await retrySupabaseQuery(
-      () => supabase
-        .from('orders')
-        .select('*')
-        .ilike('tracking_code', trackingCode)
-        .single(),
-      { maxRetries: 2 }
-    );
-
-    if (error || !order) {
-      orderLogger.warn('Order not found', { trackingCode, error: error?.message });
-      return { success: false, error: 'Order not found. Please check your tracking code.' };
-    }
-
-    const { data: items } = await retrySupabaseQuery(
-      () => supabase
-        .from('order_items')
-        .select('*')
-        .eq('order_id', order.id),
-      { maxRetries: 2 }
-    );
-
-    orderLogger.info('Order tracked successfully', { trackingCode, orderId: order.id });
-    return { success: true, order: mapOrder(order, items ?? []) };
-  } catch (error) {
-    orderLogger.error('Error tracking order', error instanceof Error ? error : new Error(String(error)), { trackingCode });
-    return { success: false, error: 'Unable to track order at this time. Please try again later.' };
-  }
-};
-
-/**
- * Update order items with actual measured dimensions
- * Called by drivers after measuring items during pickup
- */
-export const updateOrderItems = async (
-  orderId: string,
-  items: Array<{
-    name: string;
-    quantity: number;
-    itemType?: string;
-    lengthInches: number;
-    widthInches: number;
-    unitPrice: number;
-    totalPrice: number;
-  }>,
-  newSubtotal: number,
-  newTotal: number,
-): Promise<{ success: boolean; error?: string }> => {
-  try {
-    orderLogger.info('Updating order items with measured dimensions', { orderId, itemCount: items.length });
-
-    // Delete existing items
-    const { error: deleteError } = await retrySupabaseQuery(
-      () => supabase.from('order_items').delete().eq('order_id', orderId),
-      { maxRetries: 2 }
-    );
-
-    if (deleteError) {
-      orderLogger.error('Failed to delete old order items', deleteError);
-      return { success: false, error: 'Database error while updating measurements. Please try again.' };
-    }
-
-    // Insert updated items
-    const itemsToInsert = items.map((item) => ({
-      order_id: orderId,
-      name: item.name,
-      quantity: item.quantity,
-      item_type: item.itemType,
-      length_inches: item.lengthInches,
-      width_inches: item.widthInches,
-      unit_price: item.unitPrice,
-      total_price: item.totalPrice,
-    }));
-
-    const { error: insertError } = await retrySupabaseQuery(
-      () => supabase.from('order_items').insert(itemsToInsert),
-      { maxRetries: 3 }
-    );
-
-    if (insertError) {
-      orderLogger.error('Failed to insert updated order items', insertError);
-      return { success: false, error: 'Could not save updated measurements to database. Please try again.' };
-    }
-
-    // Update order totals
-    const { error: updateError } = await retrySupabaseQuery(
-      () => supabase
-        .from('orders')
-        .update({
-          subtotal: newSubtotal,
-          total: newTotal,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', orderId),
-      { maxRetries: 2 }
-    );
-
-    if (updateError) {
-      orderLogger.error('Failed to update order totals', updateError);
-      return { success: false, error: 'Measurements saved but could not update order total. Please contact support.' };
-    }
-
-    orderLogger.info('Order items updated successfully', { orderId, newSubtotal, newTotal });
-    return { success: true };
-  } catch (error) {
-    orderLogger.error('Unexpected error updating order items', error instanceof Error ? error : new Error(String(error)));
-    return { success: false, error: 'An unexpected error occurred while saving measurements. Please try again.' };
-  }
+  const { data, error } = await retrySupabaseQuery(
+    () => supabase.rpc('track_order', { p_code: trackingCode.trim() }),
+    { maxRetries: 2 },
+  );
+  if (error) return { success: false, error: 'Tracking is not available right now. Please try again shortly.' };
+  if (!data) return { success: false, error: 'Order not found. Please check your tracking code.' };
+  const row = data as Record<string, unknown>;
+  return {
+    success: true,
+    order: {
+      ...mapOrder({ ...row, customer_name: '', driver_name: row.driver_first_name }, (row.items as Record<string, unknown>[]) ?? []),
+      history: (row.history as Order['history']) ?? [],
+    },
+  };
 };
 
 export const getOrders = async (
@@ -603,13 +383,18 @@ export const getCustomerOrders = async (
   };
 };
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Takes the tracking code from a web address. An older link can hold the order id. */
 export const getOrderById = async (trackingCode: string): Promise<Order | null> => {
+  if (UUID.test(trackingCode)) return getOrderByUUID(trackingCode);
+
   // Use JOIN to fetch order and items in a single query (optimized!)
   const { data: order } = await supabase
     .from('orders')
     .select('*, order_items(*)')
     .ilike('tracking_code', trackingCode)
-    .single();
+    .maybeSingle();
 
   if (!order) return null;
 
@@ -663,36 +448,6 @@ export const updateOrderStatus = async (
   return { success: true, order: order ?? undefined };
 };
 
-/** Progress an order one database-approved stage at a time. */
-export const advanceOrderToStatus = async (
-  orderIdentifier: string,
-  targetStatus: number,
-): Promise<{ success: boolean; order?: Order; error?: string }> => {
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-    .test(orderIdentifier);
-  const lookup = supabase.from('orders').select('id, status');
-  const { data: current } = isUuid
-    ? await lookup.eq('id', orderIdentifier).single()
-    : await lookup.ilike('tracking_code', orderIdentifier).single();
-
-  if (!current) return { success: false, error: 'Order not found' };
-  if (current.status > targetStatus) {
-    return { success: false, error: 'Order has already passed the requested stage' };
-  }
-
-  for (let status = current.status + 1; status <= targetStatus; status++) {
-    const { error } = await supabase
-      .from('orders')
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', current.id)
-      .eq('status', status - 1);
-    if (error) return { success: false, error: error.message };
-  }
-
-  const order = await getOrderByUUID(current.id);
-  return { success: true, order: order ?? undefined };
-};
-
 export const bulkUpdateOrderStatus = async (
   orderIds: string[],
   newStatus: number,
@@ -710,122 +465,9 @@ export const bulkUpdateOrderStatus = async (
 export const assignDriverToOrder = async (
   orderId: string,
   driverId: string,
-  driverName: string,
-  driverPhone: string,
 ): Promise<{ success: boolean; error?: string }> => {
-  // 1. Fetch current order status to respect DB transition rules
-  const { data: current } = await supabase
-    .from('orders')
-    .select('status')
-    .eq('id', orderId)
-    .single();
-
-  if (!current) {
-    return { success: false, error: 'Order not found' };
-  }
-
-  if (current.status > ORDER_STATUS.DRIVER_ASSIGNED) {
-    return { success: false, error: 'This order can no longer be reassigned' };
-  }
-
-  // Confirm pending quotes first because the database intentionally rejects a
-  // direct PENDING -> DRIVER_ASSIGNED jump.
-  if (current.status === ORDER_STATUS.PENDING) {
-    const { error: confirmError } = await supabase
-      .from('orders')
-      .update({ status: ORDER_STATUS.CONFIRMED, updated_at: new Date().toISOString() })
-      .eq('id', orderId)
-      .eq('status', ORDER_STATUS.PENDING);
-    if (confirmError) {
-      return { success: false, error: `Failed to confirm quote: ${confirmError.message}` };
-    }
-  }
-
-  const updatePayload: Record<string, unknown> = {
-    driver_id: driverId,
-    driver_name: driverName,
-    driver_phone: driverPhone,
-    updated_at: new Date().toISOString(),
-  };
-
-  if (current.status <= ORDER_STATUS.CONFIRMED) {
-    updatePayload.status = ORDER_STATUS.DRIVER_ASSIGNED;
-  }
-
-  const { error } = await supabase
-    .from('orders')
-    .update(updatePayload)
-    .eq('id', orderId);
-
-  if (error) {
-    return {
-      success: false,
-      error: `Failed to assign driver: ${error.message}. Please try again.`,
-    };
-  }
-
-  // 2. Fetch order details to create the driver route stop
-  const { data: order } = await supabase
-    .from('orders')
-    .select('customer_name, pickup_address, zone, pickup_date')
-    .eq('id', orderId)
-    .single();
-
-  if (order) {
-    const today = new Date().toISOString().split('T')[0];
-
-    // 3. Find or create a driver_route for this driver today
-    let { data: route } = await supabase
-      .from('driver_routes')
-      .select('id')
-      .eq('driver_id', driverId)
-      .eq('date', today)
-      .maybeSingle();
-
-    if (!route) {
-      const { data: newRoute } = await supabase
-        .from('driver_routes')
-        .insert({
-          driver_id: driverId,
-          date: today,
-          zone: (order.zone as string) ?? '',
-          status: 'planned',
-        })
-        .select('id')
-        .single();
-      route = newRoute;
-    }
-
-    if (route) {
-      // 4. Insert route stop only if it doesn't already exist for this order
-      const { data: existingStop } = await supabase
-        .from('route_stops')
-        .select('id')
-        .eq('route_id', route.id)
-        .eq('order_id', orderId)
-        .maybeSingle();
-
-      if (!existingStop) {
-        const { count } = await supabase
-          .from('route_stops')
-          .select('id', { count: 'exact', head: true })
-          .eq('route_id', route.id);
-
-        await supabase.from('route_stops').insert({
-          route_id: route.id,
-          order_id: orderId,
-          customer_name: (order.customer_name as string) ?? '',
-          address: (order.pickup_address as string) ?? '',
-          type: 'pickup',
-          scheduled_time: (order.pickup_date as string) ?? today,
-          status: 'pending',
-          sort_order: count ?? 0,
-        });
-      }
-    }
-  }
-
-  return { success: true };
+  const { error } = await supabase.rpc('assign_order_driver', { p_order_id: orderId, p_driver_id: driverId });
+  return error ? { success: false, error: error.message } : { success: true };
 };
 
 export const cancelOrder = async (
@@ -835,8 +477,8 @@ export const cancelOrder = async (
   if (!order) {
     return { success: false, message: 'Order not found' };
   }
-  if (order.status >= 6) {
-    return { success: false, message: 'Cannot cancel order that is already being delivered' };
+  if (order.status >= ORDER_STATUS.PICKED_UP) {
+    return { success: false, message: 'Your items have already been collected, so please call us to cancel' };
   }
 
   const { error } = await supabase
@@ -844,7 +486,7 @@ export const cancelOrder = async (
     .update({ status: ORDER_STATUS.CANCELLED, updated_at: new Date().toISOString() })
     .ilike('tracking_code', trackingCode);
 
-  if (error) return { success: false, message: 'Failed to cancel order' };
+  if (error) return { success: false, message: error.message || 'The order was not cancelled' };
   return { success: true, message: 'Order cancelled successfully' };
 };
 
@@ -904,59 +546,94 @@ export const getDriverAssignedOrders = async (driverId: string): Promise<Order[]
   });
 };
 
-/**
- * Fetch all PENDING orders with no driver assigned — the queue all drivers can see and accept.
- * Excludes walk-ins (order_source = 'walkin') since those go straight to warehouse.
- */
-export const getPendingOrdersForDrivers = async (): Promise<Order[]> => {
-  const { data, error } = await supabase
-    .from('orders')
-    .select('*, order_items(*)')
-    .eq('status', ORDER_STATUS.PENDING)
-    .is('driver_id', null)
-    .neq('order_source', 'walkin')
-    .order('created_at', { ascending: true });
+/** What a driver may see before accepting: the area, not the customer. */
+export interface AvailablePickup {
+  id: string;
+  trackingCode: string;
+  zone: string;
+  area: string;
+  pickupDate: string;
+  serviceType: string;
+  itemCount: number;
+  sameZone: boolean;
+}
 
-  if (error || !data) return [];
-
-  return data.map((orderData) => {
-    const { order_items, ...order } = orderData as Record<string, unknown> & { order_items: Record<string, unknown>[] };
-    return mapOrder(order, order_items ?? []);
-  });
+export const getAvailablePickups = async (): Promise<AvailablePickup[]> => {
+  const { data, error } = await supabase.rpc('list_available_pickups');
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    id: row.id as string,
+    trackingCode: row.tracking_code as string,
+    zone: row.zone as string,
+    area: (row.area as string) ?? '',
+    pickupDate: row.pickup_date as string,
+    serviceType: (row.service_type as string) ?? 'standard',
+    itemCount: Number(row.item_count ?? 0),
+    sameZone: Boolean(row.same_zone),
+  }));
 };
 
-/**
- * Driver accepts a pending order — assigns them to it and moves status to DRIVER_ASSIGNED.
- */
-export const acceptOrderPickup = async (
+/** First driver to accept gets the order. */
+export const acceptOrderPickup = async (orderId: string): Promise<{ success: boolean; error?: string }> => {
+  const { error } = await supabase.rpc('accept_order', { p_order_id: orderId });
+  return error ? { success: false, error: error.message } : { success: true };
+};
+
+/** Confirms the sizes at the door. The server sets the new price and tells the customer. */
+export const pickUpOrder = async (
   orderId: string,
-  driverId: string,
-  driverName: string,
-  driverPhone: string,
-): Promise<{ success: boolean; error?: string }> => {
-  // Atomic check: only accept if still unassigned and PENDING
-  const { data: current } = await supabase
-    .from('orders')
-    .select('status, driver_id')
-    .eq('id', orderId)
-    .single();
+  items: PickupRequestItem[],
+): Promise<{ total: number; previousTotal: number; repriced: boolean }> => {
+  const { data, error } = await supabase.rpc('pick_up_order', {
+    p_order_id: orderId,
+    p_items: items.map((item) => ({
+      name: item.name,
+      item_type: item.itemType,
+      length_inches: item.lengthInches,
+      width_inches: item.widthInches,
+      quantity: item.quantity,
+    })),
+  });
+  if (error) throw new Error(error.message);
+  const row = data as Record<string, unknown>;
+  return {
+    total: Number(row.total ?? 0),
+    previousTotal: Number(row.previous_total ?? row.total ?? 0),
+    repriced: Boolean(row.repriced),
+  };
+};
 
-  if (!current) return { success: false, error: 'Order not found' };
-  if (current.driver_id) return { success: false, error: 'Order already taken by another driver' };
-  if (current.status !== ORDER_STATUS.PENDING) return { success: false, error: 'Order is no longer available' };
+export interface OrderLive {
+  status: number;
+  onTheWay: boolean;
+  startedAt?: string;
+  driverName: string;
+  driverPhone?: string;
+  vehiclePlate?: string;
+  driver?: { lat: number; lng: number };
+  seenAt?: string;
+  destination?: { lat: number; lng: number };
+  address?: string;
+}
 
-  const { error } = await supabase
-    .from('orders')
-    .update({
-      driver_id: driverId,
-      driver_name: driverName,
-      driver_phone: driverPhone,
-      status: ORDER_STATUS.DRIVER_ASSIGNED,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', orderId)
-    .is('driver_id', null); // Guard against race conditions
-
-  if (error) return { success: false, error: `Failed to accept order: ${error.message}` };
-  return { success: true };
+/** The driver is visible only while on the way to this customer. */
+export const getOrderLive = async (orderId: string): Promise<OrderLive | null> => {
+  const { data, error } = await supabase.rpc('get_order_live', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const row = data as Record<string, unknown>;
+  const point = (lat: unknown, lng: unknown) =>
+    typeof lat === 'number' && typeof lng === 'number' ? { lat, lng } : undefined;
+  return {
+    status: row.status as number,
+    onTheWay: Boolean(row.on_the_way),
+    startedAt: (row.started_at as string) ?? undefined,
+    driverName: (row.driver_name as string) ?? '',
+    driverPhone: (row.driver_phone as string) ?? undefined,
+    vehiclePlate: (row.vehicle_plate as string) ?? undefined,
+    driver: point(row.lat, row.lng),
+    seenAt: (row.seen_at as string) ?? undefined,
+    destination: point(row.to_lat, row.to_lng),
+    address: (row.address as string) ?? undefined,
+  };
 };

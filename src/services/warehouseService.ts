@@ -5,7 +5,6 @@ import {
   ProcessingItem,
   DispatchItem,
   WarehouseStats,
-  QualityCheckResult,
 } from '@/types';
 
 // ── Helpers ───────────────────────────────────────────────────────────
@@ -69,19 +68,6 @@ function mapDispatch(row: Record<string, unknown>): DispatchItem {
 export interface WarehousePage<T> {
   rows: T[];
   total: number;
-}
-
-function mapQualityCheck(row: Record<string, unknown>): QualityCheckResult {
-  return {
-    id: row.id as string,
-    itemId: row.item_id as string,
-    orderId: row.order_id as string,
-    passed: row.passed as boolean,
-    notes: (row.notes as string) ?? '',
-    checkedBy: row.checked_by as string,
-    checkedAt: row.checked_at as string,
-    issues: (row.issues as string[]) ?? undefined,
-  };
 }
 
 // ── Public API ────────────────────────────────────────────────────────
@@ -253,68 +239,45 @@ export const getWarehouseStats = async (): Promise<WarehouseStats> => {
   };
 };
 
-export const updateItemStage = async (
-  itemId: string,
-  newStage: ProcessingItem['stage'],
-): Promise<{ success: boolean; item?: ProcessingItem }> => {
-  const { error } = await retrySupabaseQuery(
-    () => supabase
-      .from('warehouse_processing')
-      .update({ stage: newStage, updated_at: new Date().toISOString() })
-      .eq('id', itemId),
-    { maxRetries: 3 }
-  );
-
-  if (error) return { success: false };
-
-  const { data } = await retrySupabaseQuery(
-    () => supabase.from('warehouse_processing').select('*').eq('id', itemId).single(),
-    { maxRetries: 2 }
-  );
-
-  return { success: true, item: data ? mapProcessing(data) : undefined };
+/** Moves the item and, when every item has caught up, the order. */
+export const moveItem = async (itemId: string, stage: ProcessingItem['stage']): Promise<void> => {
+  const { error } = await supabase.rpc('move_warehouse_item', { p_item_id: itemId, p_stage: stage });
+  if (error) throw new Error(error.message);
 };
 
-export const performQualityCheck = async (
-  itemId: string,
-  passed: boolean,
-  notes: string,
-  checkedBy: string,
-  issues?: string[],
-): Promise<{ success: boolean; result?: QualityCheckResult }> => {
-  const { data: item } = await retrySupabaseQuery(
-    () => supabase.from('warehouse_processing').select('order_id').eq('id', itemId).single(),
-    { maxRetries: 2 }
-  );
+/** A passed item is ready for delivery. A failed one goes back to washing. */
+export const recordQualityCheck = async (itemId: string, passed: boolean, notes: string, issues?: string[]): Promise<void> => {
+  const { error } = await supabase.rpc('record_quality_check', {
+    p_item_id: itemId,
+    p_passed: passed,
+    p_notes: notes || null,
+    p_issues: issues?.length ? issues : null,
+  });
+  if (error) throw new Error(error.message);
+};
 
-  const { data: result, error } = await retrySupabaseQuery(
-    () => supabase
-      .from('quality_checks')
-      .insert({
-        item_id: itemId,
-        order_id: item?.order_id ?? '',
-        passed,
-        notes,
-        checked_by: checkedBy,
-        checked_at: new Date().toISOString(),
-        issues: issues ?? null,
-      })
-      .select()
-      .single(),
-    { maxRetries: 3 }
-  );
+export const takeInItem = async (input: {
+  orderId: string;
+  name: string;
+  type: string;
+  quantity: number;
+  notes?: string;
+  location?: string;
+  imageUrl?: string | null;
+}): Promise<void> => {
+  const { error } = await supabase.rpc('take_in_item', {
+    p_order_id: input.orderId,
+    p_name: input.name,
+    p_type: input.type,
+    p_quantity: input.quantity,
+    p_notes: input.notes || null,
+    p_location: input.location || null,
+    p_image_url: input.imageUrl ?? null,
+  });
+  if (error) throw new Error(error.message);
+};
 
-  if (error || !result) return { success: false };
-
-  if (passed) {
-    await retrySupabaseQuery(
-      () => supabase
-        .from('warehouse_processing')
-        .update({ stage: 'ready_for_dispatch', updated_at: new Date().toISOString() })
-        .eq('id', itemId),
-      { maxRetries: 3 }
-    );
-  }
-
-  return { success: true, result: mapQualityCheck(result) };
+export const assignDeliveryDriver = async (orderId: string, driverId: string): Promise<void> => {
+  const { error } = await supabase.rpc('assign_delivery_driver', { p_order_id: orderId, p_driver_id: driverId });
+  if (error) throw new Error(error.message);
 };

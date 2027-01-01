@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { RECEIPT_CATEGORIES as PHOTO_CATEGORIES, getRecentReceipts } from '@/services/receiptService';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader, Paginator } from '@/components/shared';
 import { Card, CardContent } from '@/components/ui/card';
@@ -188,6 +190,7 @@ export const Receipts = () => {
     queryKey: ['admin', 'receipts', 'tags', selectedBusiness],
     queryFn: () => fetchReceiptTags(selectedBusiness),
   });
+  const { data: photos = [] } = useQuery({ queryKey: ['admin', 'receipts', 'photos', selectedBusiness], queryFn: () => getRecentReceipts(selectedBusiness === BUSINESS_ALL ? undefined : selectedBusiness) });
   const receipts = receiptPage?.rows ?? [];
   const receiptTotal = receiptPage?.total ?? 0;
 
@@ -256,6 +259,20 @@ export const Receipts = () => {
         </Card>
       </div>
 
+      {photos.length > 0 && (
+        <Card>
+          <CardContent className="space-y-2 py-4">
+            <p className="text-sm font-semibold">Sent with a photo</p>
+            {photos.map((photo) => (
+              <Link key={photo.id} to={`/admin/receipts/${photo.id}`} className="flex items-center justify-between rounded-lg border p-3 text-sm hover:border-primary/40">
+                <span>{photo.receiptDate}, {PHOTO_CATEGORIES[photo.category]}{photo.supplier && `, ${photo.supplier}`}</span>
+                <span className="flex items-center gap-3 font-medium">KES {photo.amount.toLocaleString()} <Badge variant="outline">{photo.status}</Badge></span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Filters */}
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative w-full sm:w-auto">
@@ -308,7 +325,7 @@ export const Receipts = () => {
               <CardContent className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-sm">{r.vendor}</span>
+                    <Link to={`/admin/receipts/${r.id}`} className="font-medium text-sm hover:underline">{r.vendor}</Link>
                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${CATEGORY_COLORS[r.category] ?? 'bg-gray-100 text-gray-700'}`}>
                       <Tag className="h-3 w-3" />
                       {r.category}

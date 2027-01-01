@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils';
 
 const STATUS_STYLES: Record<string, string> = {
   // Order statuses
+  confirmed: 'bg-blue-100 text-blue-800 border-blue-200',
+  driver_assigned: 'bg-green-100 text-green-800 border-green-200',
   pending_quote: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   quote_sent: 'bg-blue-100 text-blue-800 border-blue-200',
   quote_accepted: 'bg-green-100 text-green-800 border-green-200',

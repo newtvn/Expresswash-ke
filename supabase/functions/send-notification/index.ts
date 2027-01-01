@@ -20,6 +20,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { logger } from '../_shared/logger.ts';
 import { checkRateLimit, createRateLimitResponse, RATE_LIMITS } from '../_shared/rateLimiter.ts';
+import { isServerCall } from '../_shared/serverCall.ts';
 
 // ============================================================
 // CONFIGURATION
@@ -55,6 +56,10 @@ serve(async (req: Request) => {
   }
 
   // Rate limit: API preset (30/min)
+  if (!(await isServerCall(req))) {
+    return jsonResponse({ error: 'Service role authorization required' }, 401);
+  }
+
   const rateLimitResult = checkRateLimit(req, RATE_LIMITS.API);
   if (!rateLimitResult.allowed) {
     logger.warn('Rate limit exceeded for send-notification');

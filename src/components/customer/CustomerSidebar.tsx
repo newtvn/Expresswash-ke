@@ -86,7 +86,7 @@ export function CustomerSidebar() {
   const handleLogout = async () => {
     await signOut();
     clearAuth();
-    navigate('/auth/signin');
+    navigate('/sign-in');
   };
 
   const getInitials = (name: string) => {

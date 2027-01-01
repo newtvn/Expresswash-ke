@@ -9,14 +9,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PackageCheck, Truck, MapPin, Clock, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  dispatchWarehouseOrder,
+  dispatchWarehouseOrder, assignDeliveryDriver,
   getDispatchQueuePage,
   getDispatchQueueStats,
   getWarehouseStats,
   type WarehouseDispatchPageRow,
 } from '@/services/warehouseService';
 import { getDrivers } from '@/services/driverService';
-import { supabase } from '@/lib/supabase';
 
 type DispatchRow = WarehouseDispatchPageRow & Record<string, unknown>;
 
@@ -61,39 +60,7 @@ const DispatchQueue = () => {
 
   const assignMutation = useMutation({
     mutationFn: async ({ row, driverId }: { row: DispatchRow; driverId: string }) => {
-      const driver = drivers.find((d) => d.id === driverId);
-      if (!driver) throw new Error('Driver not found');
-
-      if (row.dispatchId) {
-        const { error } = await supabase
-          .from('warehouse_dispatch')
-          .update({ assigned_driver: driver.name })
-          .eq('id', row.dispatchId);
-        if (error) throw new Error(error.message);
-      } else {
-        const { error } = await supabase.from('warehouse_dispatch').insert({
-          order_id: row.orderId,
-          order_number: row.orderNumber,
-          customer_name: row.customerName,
-          zone: row.zone || 'Unassigned',
-          items: [`${row.itemName} x${row.quantity}`],
-          total_items: row.quantity,
-          ready_since: row.readySince,
-          assigned_driver: driver.name,
-        });
-        if (error) throw new Error(error.message);
-      }
-
-      // Update orders table with driver info — triggers driver notification
-      await supabase
-        .from('orders')
-        .update({
-          driver_id: driver.id,
-          driver_name: driver.name,
-          driver_phone: driver.phone,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', row.orderId);
+      await assignDeliveryDriver(row.orderId, driverId);
     },
     onSuccess: () => {
       toast.success('Driver assigned and notified');

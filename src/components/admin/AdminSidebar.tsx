@@ -22,7 +22,9 @@ import {
   Tag,
   BookOpen,
   ScanLine,
-  Percent,
+  Banknote,
+  ClipboardList,
+  MapPin,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -61,7 +63,10 @@ const navGroups = [
     items: [
       { title: 'Users', href: '/admin/users', icon: Users },
       { title: 'Orders', href: '/admin/orders', icon: Package },
+      { title: 'New orders', href: '/admin/quotes', icon: ClipboardList },
       { title: 'Drivers', href: '/admin/drivers', icon: Truck },
+      { title: 'Live drivers', href: '/admin/drivers/live', icon: MapPin },
+      { title: 'Cash from drivers', href: '/admin/cash', icon: Banknote },
     ],
   },
   {
@@ -102,7 +107,7 @@ const navGroups = [
       { title: 'Pricing', href: '/admin/pricing', icon: DollarSign },
       { title: 'Holiday Calendar', href: '/admin/holidays', icon: Calendar },
       { title: 'Service Setup', href: '/admin/system-config', icon: Settings },
-      { title: 'VAT & Access', href: '/admin/settings', icon: Percent },
+      { title: 'Company & Access', href: '/admin/settings', icon: Settings },
       { title: 'Audit Logs', href: '/admin/audit-logs', icon: Shield },
       { title: 'System Logs', href: '/admin/system-logs', icon: FileText },
     ],
@@ -122,7 +127,7 @@ export function AdminSidebar() {
   const handleLogout = async () => {
     await signOut();
     clearAuth();
-    navigate('/auth/signin');
+    navigate('/sign-in');
   };
 
   const getInitials = (name: string) => {
@@ -162,7 +167,9 @@ export function AdminSidebar() {
                   const isActive =
                     item.href === '/admin/dashboard'
                       ? location.pathname === '/admin/dashboard' || location.pathname === '/admin'
-                      : location.pathname.startsWith(item.href);
+                      : item.href === '/admin/drivers'
+                        ? location.pathname.startsWith(item.href) && location.pathname !== '/admin/drivers/live'
+                        : location.pathname.startsWith(item.href);
 
                   return (
                     <SidebarMenuItem key={item.title}>

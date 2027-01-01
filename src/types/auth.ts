@@ -8,6 +8,7 @@ export enum UserRole {
   WAREHOUSE_STAFF = 'warehouse_staff',
   ADMIN = 'admin',
   SUPER_ADMIN = 'super_admin',
+  FINANCE = 'finance',
 }
 
 export interface User {

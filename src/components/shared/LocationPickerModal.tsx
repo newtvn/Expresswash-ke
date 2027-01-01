@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { GoogleMap, useJsApiLoader, OverlayViewF, OverlayView } from '@react-google-maps/api';
+import { GoogleMap, OverlayViewF, OverlayView } from '@react-google-maps/api';
 import {
   Dialog,
   DialogContent,
@@ -12,8 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MapPin, Navigation, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
+import { useGoogleMaps } from '@/hooks/useGoogleMaps';
 
-const LIBRARIES: ('places')[] = ['places'];
 const DEFAULT_CENTER = { lat: -1.4747, lng: 36.9611 };
 const MAP_OPTIONS: google.maps.MapOptions = {
   disableDefaultUI: true,
@@ -47,10 +47,7 @@ export function LocationPickerModal({
   initialCenter,
   initialAddress,
 }: LocationPickerModalProps) {
-  const { isLoaded, loadError } = useJsApiLoader({
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? '',
-    libraries: LIBRARIES,
-  });
+  const { isLoaded, loadError } = useGoogleMaps();
 
   const [marker, setMarker] = useState<{ lat: number; lng: number } | null>(initialCenter ?? null);
   const [address, setAddress] = useState(initialAddress ?? '');

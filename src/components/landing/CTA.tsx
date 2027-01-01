@@ -72,7 +72,7 @@ const PickupChoiceModal = ({ onClose }: { onClose: () => void }) => (
 
         {/* Sign In */}
         <a
-          href="/auth/signin"
+          href="/sign-in"
           className="flex items-start gap-4 p-4 rounded-xl border-2 border-brand-blue/20 hover:border-brand-blue hover:bg-brand-blue/5 transition-all duration-200 group"
         >
           <div className="w-12 h-12 rounded-full bg-brand-blue flex items-center justify-center flex-shrink-0 text-white group-hover:bg-brand-navy transition-colors">

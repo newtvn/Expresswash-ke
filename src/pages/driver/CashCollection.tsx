@@ -1,277 +1,133 @@
-import { useEffect, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { PageHeader, DataTable, KPICard, StatusBadge, ConfirmDialog } from '@/components/shared';
-import type { Column } from '@/components/shared';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Loader2, Phone } from 'lucide-react';
+import { toast } from 'sonner';
+import { CollectCash } from '@/components/driver/CollectCash';
+import { KPICard, PageHeader, StatusBadge } from '@/components/shared';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Wallet, Banknote, ArrowUpRight, CheckCircle, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
-import { queryKeys } from '@/config/queryKeys';
-import { getDriverCashSummary, getPaymentsPage, recordPayment } from '@/services/invoiceService';
-import { getOrders } from '@/services/orderService';
-import type { Payment } from '@/types';
+import { HAND_IN_METHODS, getHandIns, getOrdersToCollect, handInCash, type CashHandIn } from '@/services/cashService';
+import { getDriverCashSummary } from '@/services/invoiceService';
 
-interface CashEntry {
-  id: string;
-  orderNumber: string;
-  customer: string;
-  amount: number;
-  method: string;
-  time: string;
-  status: string;
-  invoiceId: string;
-  invoiceNumber: string;
-}
+const money = (value: number) => `KES ${value.toLocaleString()}`;
 
-const methodLabels: Record<string, string> = {
-  cash: 'Cash',
-  mpesa: 'M-Pesa',
-  card: 'Card',
-  bank_transfer: 'Bank Transfer',
+const HandInForm = ({ holding }: { holding: number }) => {
+  const queryClient = useQueryClient();
+  const [amount, setAmount] = useState(String(holding));
+  const [method, setMethod] = useState<CashHandIn['method']>('office');
+  const [reference, setReference] = useState('');
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const value = Number(amount);
+  const needsReference = method !== 'office';
+
+  const save = useMutation({
+    mutationFn: () => handInCash({ amount: value, method, reference: reference.trim(), requestId }),
+    onSuccess: () => {
+      toast.success('Saved. The office confirms it when they have the money.');
+      setRequestId(crypto.randomUUID());
+      setReference('');
+      queryClient.invalidateQueries({ queryKey: ['driver'] });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  return (
+    <Card>
+      <CardHeader className="pb-3"><CardTitle className="text-base">Hand in cash</CardTitle></CardHeader>
+      <CardContent>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="How">
+            {(Object.entries(HAND_IN_METHODS) as [CashHandIn['method'], string][]).map(([key, label]) => (
+              <Button key={key} type="button" variant={method === key ? 'default' : 'outline'} aria-pressed={method === key} className="h-auto whitespace-normal py-3 text-xs" onClick={() => setMethod(key)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div>
+            <Label htmlFor="hand-in-amount">Amount (KES)</Label>
+            <Input id="hand-in-amount" type="number" inputMode="decimal" min="1" max={holding} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />
+          </div>
+          {needsReference && (
+            <div>
+              <Label htmlFor="hand-in-reference">{method === 'mpesa' ? 'M-Pesa code' : 'Bank slip number'}</Label>
+              <Input id="hand-in-reference" value={reference} maxLength={60} autoCapitalize="characters" onChange={(event) => setReference(event.target.value)} />
+            </div>
+          )}
+          <Button type="submit" size="lg" className="w-full" disabled={!(value > 0) || value > holding || (needsReference && !reference.trim()) || save.isPending}>
+            {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Hand in {value > 0 ? money(value) : ''}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
 };
-
-const columns: Column<CashEntry>[] = [
-  { key: 'orderNumber', header: 'Order #', sortable: true },
-  { key: 'customer', header: 'Customer', sortable: true },
-  {
-    key: 'amount',
-    header: 'Amount',
-    sortable: true,
-    render: (row) => <span className="font-medium">KES {row.amount.toLocaleString()}</span>,
-  },
-  {
-    key: 'method',
-    header: 'Payment Method',
-    render: (row) => (
-      <Badge variant="outline" className="font-medium">
-        {methodLabels[row.method] ?? row.method}
-      </Badge>
-    ),
-  },
-  { key: 'time', header: 'Time', sortable: true },
-  {
-    key: 'status',
-    header: 'Status',
-    render: (row) => <StatusBadge status={row.status} />,
-  },
-];
 
 export const CashCollection = () => {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const [remitOpen, setRemitOpen] = useState(false);
-  const [confirmRemit, setConfirmRemit] = useState(false);
-  const [remitAmount, setRemitAmount] = useState('');
-  const [collectOpen, setCollectOpen] = useState(false);
-  const [collectOrderId, setCollectOrderId] = useState('');
-  const [collectAmount, setCollectAmount] = useState('');
-  const [collectInvoiceId, setCollectInvoiceId] = useState('');
-  const [collectInvoiceNumber, setCollectInvoiceNumber] = useState('');
-  const [page, setPage] = useState(0);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const pageSize = 10;
-
-  useEffect(() => {
-    const handle = setTimeout(() => setDebouncedSearch(search), 300);
-    return () => clearTimeout(handle);
-  }, [search]);
-  useEffect(() => setPage(0), [debouncedSearch]);
-
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const tomorrowStart = new Date(todayStart);
-  tomorrowStart.setDate(tomorrowStart.getDate() + 1);
-
-  // Fetch today's payments recorded by this driver
-  const { data: paymentPage, isLoading: paymentsLoading } = useQuery({
-    queryKey: [...queryKeys.payments.list(), 'driver', user?.id, page, debouncedSearch],
-    queryFn: () => getPaymentsPage({
-      page,
-      pageSize,
-      recordedBy: user!.id,
-      search: debouncedSearch,
-      from: todayStart.toISOString(),
-      to: tomorrowStart.toISOString(),
-    }),
-    enabled: !!user?.id,
-    placeholderData: (previous) => previous,
-  });
-  const { data: cashSummary } = useQuery({
-    queryKey: [...queryKeys.payments.all, 'driver-cash-summary', user?.id],
+  const summary = useQuery({
+    queryKey: ['driver', 'cash-summary', user?.id],
     queryFn: () => getDriverCashSummary(user!.id),
     enabled: !!user?.id,
   });
-  const payments = paymentPage?.rows ?? [];
-  const paymentTotal = paymentPage?.total ?? 0;
-
-  // Fetch orders assigned to this driver that are in delivery status
-  const { data: driverOrders } = useQuery({
-    queryKey: [...queryKeys.orders.lists(), 'driver-delivery', user?.id],
-    queryFn: () => getOrders({ page: 1, limit: 100 }),
-    enabled: !!user?.id,
-    select: (result) =>
-      result.data.filter(
-        (o) => o.driverId === user?.id && o.status >= 10 && o.status <= 12
-      ),
-  });
-
-  // Map payments to CashEntry format
-  const cashEntries: CashEntry[] = payments.map((p) => ({
-    id: p.id,
-    orderNumber: p.invoiceNumber || p.orderId || '--',
-    customer: p.invoiceNumber || p.customerName || '--',
-    amount: p.amount,
-    method: p.method,
-    time: new Date(p.createdAt).toLocaleTimeString('en-KE', {
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
-    status: p.status === 'completed' ? 'collected' : p.status,
-    invoiceId: p.invoiceId || '',
-    invoiceNumber: p.invoiceNumber || '',
-  }));
-
-  const totalCollected = cashSummary?.totalCollected ?? 0;
-  const remitted = cashSummary?.remitted ?? 0;
-  const toRemit = cashSummary?.toRemit ?? 0;
-
-  // Record cash payment mutation
-  const collectMutation = useMutation({
-    mutationFn: () =>
-      recordPayment({
-        invoiceId: collectInvoiceId,
-        invoiceNumber: collectInvoiceNumber,
-        amount: parseFloat(collectAmount),
-        method: 'cash',
-        reference: `CASH-${Date.now()}`,
-        status: 'completed',
-        recordedBy: user?.id ?? '',
-      }),
-    onSuccess: (result) => {
-      if (result.success) {
-        toast.success('Cash payment recorded');
-        queryClient.invalidateQueries({ queryKey: queryKeys.payments.all });
-        setCollectOpen(false);
-        setCollectAmount('');
-      } else {
-        toast.error('Failed to record payment');
-      }
-    },
-    onError: () => toast.error('Failed to record payment'),
-  });
-
-  const handleRemitSubmit = () => {
-    setRemitOpen(false);
-    setConfirmRemit(true);
-  };
+  const owing = useQuery({ queryKey: ['driver', 'to-collect'], queryFn: getOrdersToCollect });
+  const handIns = useQuery({ queryKey: ['driver', 'hand-ins'], queryFn: () => getHandIns() });
+  const holding = summary.data?.toRemit ?? 0;
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Cash Collection" description="Track today's cash collections and remittances">
-        <Button onClick={() => { setRemitAmount(String(toRemit)); setRemitOpen(true); }} disabled={toRemit <= 0}>
-          <ArrowUpRight className="mr-2 h-4 w-4" />
-          Remit Cash
-        </Button>
-      </PageHeader>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <KPICard
-          label="Total Collected"
-          value={totalCollected}
-          change={0}
-          changeDirection="flat"
-          format="currency"
-          icon={Wallet}
-        />
-        <KPICard
-          label="To Remit"
-          value={toRemit}
-          change={0}
-          changeDirection="flat"
-          format="currency"
-          icon={Banknote}
-        />
-        <KPICard
-          label="Remitted"
-          value={remitted}
-          change={0}
-          changeDirection="flat"
-          format="currency"
-          icon={CheckCircle}
-        />
+    <div className="mx-auto max-w-2xl space-y-5">
+      <PageHeader title="Cash" description="What customers owe, what you hold, and what you have handed in" />
+      <div className="grid grid-cols-2 gap-3">
+        <KPICard label="You are holding" value={holding} format="currency" />
+        <KPICard label="Office to confirm" value={summary.data?.waiting ?? 0} format="currency" />
       </div>
 
-      {/* Cash Entries Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Today's Collections</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            data={cashEntries}
-            columns={columns}
-            searchable
-            searchPlaceholder="Search collections..."
-            pageSize={pageSize}
-            serverPagination={{
-              page,
-              pageSize,
-              total: paymentTotal,
-              totalPages: Math.max(1, Math.ceil(paymentTotal / pageSize)),
-              onPageChange: setPage,
-              onSearchChange: setSearch,
-            }}
-          />
-        </CardContent>
-      </Card>
+      {holding > 0 && <HandInForm key={holding} holding={holding} />}
 
-      {/* Remit Dialog */}
-      <Dialog open={remitOpen} onOpenChange={setRemitOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Remit Cash</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Amount to Remit (KES)</Label>
-              <Input
-                type="number"
-                value={remitAmount}
-                onChange={(e) => setRemitAmount(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Outstanding balance: KES {toRemit.toLocaleString()}
-              </p>
+      <section className="space-y-3">
+        <h2 className="font-semibold">Customers who still owe</h2>
+        {owing.isPending ? <Skeleton className="h-28 rounded-xl" /> : owing.isError ? (
+          <Button variant="outline" onClick={() => owing.refetch()}>Could not load. Try again</Button>
+        ) : owing.data.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nobody on your orders owes anything.</p>
+        ) : owing.data.map((order) => (
+          <Card key={order.id}>
+            <CardContent className="space-y-3 py-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold">{order.customerName}</p>
+                  <p className="text-sm text-muted-foreground">{order.trackingCode}, {money(order.due)} of {money(order.total)}</p>
+                </div>
+                {order.customerPhone && (
+                  <Button size="icon" variant="outline" asChild aria-label={`Call ${order.customerName}`}><a href={`tel:${order.customerPhone}`}><Phone className="h-4 w-4" /></a></Button>
+                )}
+              </div>
+              <CollectCash key={order.due} orderId={order.id} due={order.due} />
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
+      {(handIns.data?.length ?? 0) > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-semibold">Handed in</h2>
+          {handIns.data!.slice(0, 20).map((entry) => (
+            <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl border p-3 text-sm">
+              <div>
+                <p className="font-medium">{money(entry.amount)}</p>
+                <p className="text-muted-foreground">
+                  {HAND_IN_METHODS[entry.method]}{entry.reference && ` (${entry.reference})`}, {new Date(entry.createdAt).toLocaleDateString('en-KE', { dateStyle: 'medium' })}
+                </p>
+                {entry.decisionNote && <p className="text-destructive">{entry.decisionNote}</p>}
+              </div>
+              <StatusBadge status={entry.status === 'confirmed' ? 'completed' : entry.status} />
             </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRemitOpen(false)}>Cancel</Button>
-            <Button onClick={handleRemitSubmit}>Confirm Remittance</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <ConfirmDialog
-        open={confirmRemit}
-        onOpenChange={setConfirmRemit}
-        title="Confirm Remittance"
-        description={`Please confirm you are remitting KES ${Number(remitAmount).toLocaleString()} to the office.`}
-        confirmLabel="Yes, Remit"
-        onConfirm={() => setConfirmRemit(false)}
-      />
+          ))}
+        </section>
+      )}
     </div>
   );
 };

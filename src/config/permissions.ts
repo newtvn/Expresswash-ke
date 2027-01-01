@@ -45,6 +45,8 @@ export const getDefaultRouteForRole = (role: UserRole): string => {
       return '/driver/dashboard';
     case UserRole.WAREHOUSE_STAFF:
       return '/warehouse/intake';
+    case UserRole.FINANCE:
+      return '/finance';
     default:
       return '/';
   }

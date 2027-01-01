@@ -6,13 +6,14 @@ export const ROUTES = {
   HOME: '/',
   SERVICES: '/services',
   PRICING: '/pricing',
+  HOW_IT_WORKS: '/how-it-works',
   TRACK_ORDER: '/track',
   FAQ: '/faq',
   CONTACT: '/contact',
 
   // Auth
-  SIGN_IN: '/auth/signin',
-  SIGN_UP: '/auth/signup',
+  SIGN_IN: '/sign-in',
+  SIGN_UP: '/sign-up',
   FORGOT_PASSWORD: '/auth/forgot-password',
   OTP_VERIFICATION: '/auth/verify-otp',
   RESET_PASSWORD: '/auth/reset-password',
@@ -40,6 +41,8 @@ export const ROUTES = {
   ADMIN_ORDERS: '/admin/orders',
   ADMIN_ORDER_DETAILS: '/admin/orders/:id',
   ADMIN_DRIVERS: '/admin/drivers',
+  ADMIN_LIVE_DRIVERS: '/admin/drivers/live',
+  ADMIN_CASH: '/admin/cash',
   ADMIN_ACCOUNTS: '/admin/accounts',
   ADMIN_INVOICES: '/admin/invoices',
   ADMIN_RECEIPTS: '/admin/receipts',
@@ -59,8 +62,9 @@ export const ROUTES = {
 
   // Driver Portal
   DRIVER_DASHBOARD: '/driver/dashboard',
-  DRIVER_ROUTE: '/driver/route',
-  DRIVER_PICKUP_DELIVERY: '/driver/pickup-delivery',
+  DRIVER_AVAILABLE: '/driver/available',
+  DRIVER_JOBS: '/driver/jobs',
+  DRIVER_RECEIPTS: '/driver/receipts',
   DRIVER_CASH: '/driver/cash',
   DRIVER_NOTIFICATIONS: '/driver/notifications',
 

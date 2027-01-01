@@ -211,6 +211,7 @@ export const DriverManagement = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Driver Management" description="Manage your delivery fleet and track performance">
+        <Button variant="outline" onClick={() => navigate('/admin/drivers/live')}><MapPin className="w-4 h-4 mr-2" />Live map</Button>
         <Button onClick={() => setAddDialogOpen(true)}>
           <UserPlus className="w-4 h-4 mr-2" />
           Add Driver
@@ -229,7 +230,7 @@ export const DriverManagement = () => {
         data={tableData}
         columns={driverColumns}
         searchPlaceholder="Search drivers by name..."
-        onRowClick={(row) => navigate(`/admin/users/${row.id}`)}
+        onRowClick={(row) => navigate(`/admin/drivers/${row.id}`)}
         serverPagination={{
           page,
           totalPages: driversTotalPages,

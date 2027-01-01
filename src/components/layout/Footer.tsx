@@ -37,7 +37,7 @@ const Footer = () => {
             <ul className="space-y-0.5">
               {["Carpets", "Sofas", "Curtains", "Rugs", "Mattresses", "Chairs"].map((item) => (
                 <li key={item}>
-                  <Link to="/#services" className="inline-block text-sm text-slate-500 hover:text-brand-blue hover:translate-x-1 transition-all duration-200 py-1.5">
+                  <Link to="/services" className="inline-block text-sm text-slate-500 hover:text-brand-blue hover:translate-x-1 transition-all duration-200 py-1.5">
                     {item} Cleaning
                   </Link>
                 </li>
@@ -50,11 +50,11 @@ const Footer = () => {
             <h4 className="font-semibold text-slate-900 mb-4">Company</h4>
             <ul className="space-y-0.5">
               {[
-                { name: "How It Works", to: "/#process" },
-                { name: "Pricing", to: "/#pricing" },
+                { name: "How It Works", to: "/how-it-works" },
+                { name: "Pricing", to: "/pricing" },
                 { name: "Track Order", to: "/track" },
-                { name: "FAQ", to: "/#faq" },
-                { name: "Contact", to: "/#contact" },
+                { name: "FAQ", to: "/faq" },
+                { name: "Contact", to: "/contact" },
               ].map((item) => (
                 <li key={item.name}>
                   <Link to={item.to} className="inline-block text-sm text-slate-500 hover:text-brand-blue hover:translate-x-1 transition-all duration-200 py-1.5">

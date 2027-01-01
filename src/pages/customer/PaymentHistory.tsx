@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { PageHeader, DataTable, StatusBadge, KPICard } from '@/components/shared';
 import type { Column } from '@/components/shared';
@@ -27,7 +28,12 @@ const methodLabels: Record<string, string> = {
 };
 
 const columns: Column<PaymentTableRow>[] = [
-  { key: 'date', header: 'Date', sortable: true },
+  {
+    key: 'date',
+    header: 'Date',
+    sortable: true,
+    render: (row) => <Link className="text-primary hover:underline" to={`/portal/payments/${row.id}`}>{row.date}</Link>,
+  },
   { key: 'invoiceId', header: 'Invoice #', sortable: true },
   {
     key: 'method',

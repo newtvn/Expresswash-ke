@@ -44,14 +44,10 @@ export const RequestedQuotes = () => {
   });
 
   const assignMutation = useMutation({
-    mutationFn: ({ orderId, driverId }: { orderId: string; driverId: string }) => {
-      const driver = drivers.find((d) => d.id === driverId);
-      if (!driver) throw new Error('Driver not found');
-      return assignDriverToOrder(orderId, driverId, driver.name, driver.phone);
-    },
+    mutationFn: ({ orderId, driverId }: { orderId: string; driverId: string }) => assignDriverToOrder(orderId, driverId),
     onSuccess: (data) => {
       if (data.success) {
-        toast.success('Driver assigned — quote confirmed!');
+        toast.success('Driver assigned. The customer has been told.');
         setAssignDialogOrder(null);
         setSelectedDriverId('');
         qc.invalidateQueries({ queryKey: ['admin', 'quotes'] });
@@ -76,7 +72,7 @@ export const RequestedQuotes = () => {
   }).length;
 
   const columns: Column<Order>[] = [
-    { key: 'trackingCode', header: 'Quote ID', sortable: true },
+    { key: 'trackingCode', header: 'Order', sortable: true },
     { key: 'customerName', header: 'Customer', sortable: true },
     {
       key: 'items',
@@ -141,7 +137,7 @@ export const RequestedQuotes = () => {
             onClick={() => setAssignDialogOrder(row)}
           >
             <UserCheck className="w-3 h-3" />
-            Confirm & Assign
+            Assign driver
           </Button>
         </div>
       ),
@@ -151,8 +147,8 @@ export const RequestedQuotes = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Requested Quotes"
-        description="Monitor incoming customer requests and assign drivers to confirm"
+        title="New orders"
+        description="Orders waiting for a driver. Drivers who are online can also take them."
       />
 
       {/* KPI Cards */}
@@ -165,7 +161,7 @@ export const RequestedQuotes = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold">{allQuotes.length}</p>
-                <p className="text-xs text-muted-foreground">Pending Quotes</p>
+                <p className="text-xs text-muted-foreground">Waiting orders</p>
               </div>
             </div>
           </CardContent>
@@ -240,7 +236,7 @@ export const RequestedQuotes = () => {
         <Card>
           <CardContent className="py-12 text-center">
             <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-1">No pending quotes</h3>
+            <h3 className="text-lg font-semibold mb-1">No orders are waiting</h3>
             <p className="text-muted-foreground text-sm">
               All customer requests have been processed. New requests will appear here.
             </p>
@@ -316,7 +312,7 @@ export const RequestedQuotes = () => {
                 }
               }}
             >
-              {assignMutation.isPending ? 'Assigning...' : 'Confirm & Assign Driver'}
+              {assignMutation.isPending ? 'Assigning...' : 'Assign driver Driver'}
             </Button>
           </DialogFooter>
         </DialogContent>

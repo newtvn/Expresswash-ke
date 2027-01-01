@@ -2,18 +2,36 @@ import { lazy, useEffect } from 'react';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-
-function SignUpRedirect() {
-  const { search } = useLocation();
-  return <Navigate to={`/auth/signup${search}`} replace />;
-}
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { LazyLoader } from '@/components/shared/LazyLoader';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
 import { SessionTimeoutWarning } from '@/components/SessionTimeout';
 import { UserRole } from '@/types';
+import { getDefaultRouteForRole } from '@/config/permissions';
 import { useAuthStore } from '@/stores/authStore';
+
+/** Where the installed app opens: each person's own first page. */
+function AppHome() {
+  const { user, isAuthenticated, isLoading } = useAuthStore();
+  if (isLoading) return null;
+  return <Navigate to={isAuthenticated && user ? getDefaultRouteForRole(user.role) : '/sign-in'} replace />;
+}
+
+/** An old address goes to its new one and keeps what was asked for. */
+function Moved({ to }: { to: string }) {
+  const { search, state } = useLocation();
+  return <Navigate to={`${to}${search}`} state={state} replace />;
+}
+
+/** Older links carry the tracking code after a question mark. */
+function Track() {
+  const { search } = useLocation();
+  const { code } = useParams();
+  const asked = new URLSearchParams(search).get('code')?.trim();
+  if (asked && !code) return <Navigate to={`/track/${encodeURIComponent(asked)}`} replace />;
+  return <TrackOrder />;
+}
 
 // Layouts
 const PublicLayout = lazy(() => import('@/layouts/PublicLayout'));
@@ -31,6 +49,8 @@ const FAQ = lazy(() => import('@/pages/public/FAQ'));
 const Contact = lazy(() => import('@/pages/public/Contact'));
 const PrivacyPolicy = lazy(() => import('@/pages/public/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('@/pages/public/TermsOfService'));
+const HowItWorks = lazy(() => import('@/pages/public/HowItWorks'));
+const FinanceLink = lazy(() => import('@/pages/public/FinanceLink'));
 
 // Auth Pages
 const SignIn = lazy(() => import('@/pages/auth/SignIn'));
@@ -65,6 +85,10 @@ const Accounts = lazy(() => import('@/pages/admin/Accounts'));
 const AdminInvoices = lazy(() => import('@/pages/admin/AdminInvoices'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const Receipts = lazy(() => import('@/pages/admin/Receipts'));
+const LiveDrivers = lazy(() => import('@/pages/admin/LiveDrivers'));
+const DriverDetails = lazy(() => import('@/pages/admin/DriverDetails'));
+const CashHandIns = lazy(() => import('@/pages/admin/CashHandIns'));
+const ReceiptRecord = lazy(() => import('@/pages/admin/ReceiptRecord'));
 
 // Customer Pages
 const CustomerDashboard = lazy(() => import('@/pages/customer/Dashboard'));
@@ -80,11 +104,20 @@ const Referrals = lazy(() => import('@/pages/customer/Referrals'));
 const CustomerReviews = lazy(() => import('@/pages/customer/Reviews'));
 const Profile = lazy(() => import('@/pages/customer/Profile'));
 const Notifications = lazy(() => import('@/pages/customer/Notifications'));
+const OrderLive = lazy(() => import('@/pages/customer/OrderLive').then((page) => ({ default: page.OrderLive })));
+const PayOrder = lazy(() => import('@/pages/customer/PayOrder').then((page) => ({ default: page.PayOrder })));
+const PaymentResult = lazy(() => import('@/pages/customer/PaymentResult').then((page) => ({ default: page.PaymentResult })));
+const InvoiceDetails = lazy(() => import('@/pages/customer/InvoiceDetails').then((page) => ({ default: page.InvoiceDetails })));
+const ReviewOrder = lazy(() => import('@/pages/customer/ReviewOrder').then((page) => ({ default: page.ReviewOrder })));
 
 // Driver Pages
 const DriverDashboard = lazy(() => import('@/pages/driver/Dashboard'));
-const RouteView = lazy(() => import('@/pages/driver/RouteView'));
-const PickupDelivery = lazy(() => import('@/pages/driver/PickupDelivery'));
+const AvailableOrders = lazy(() => import('@/pages/driver/Available'));
+const DriverJobs = lazy(() => import('@/pages/driver/Jobs'));
+const DriverJobPage = lazy(() => import('@/pages/driver/Job'));
+const DriverReceipts = lazy(() => import('@/pages/driver/Receipts').then((page) => ({ default: page.Receipts })));
+const NewReceipt = lazy(() => import('@/pages/driver/Receipts').then((page) => ({ default: page.NewReceipt })));
+const ReceiptDetails = lazy(() => import('@/pages/driver/Receipts').then((page) => ({ default: page.ReceiptDetails })));
 const CashCollection = lazy(() => import('@/pages/driver/CashCollection'));
 const DriverNotifications = lazy(() => import('@/pages/driver/Notifications'));
 
@@ -136,7 +169,10 @@ const App = () => {
               <Route path="/" element={<Home />} />
               <Route path="/services" element={<ServicesDetail />} />
               <Route path="/pricing" element={<PricingPage />} />
-              <Route path="/track" element={<TrackOrder />} />
+              <Route path="/how-it-works" element={<HowItWorks />} />
+              <Route path="/track" element={<Track />} />
+              <Route path="/track/:code" element={<Track />} />
+              <Route path="/finance" element={<FinanceLink />} />
               <Route path="/faq" element={<FAQ />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
@@ -144,15 +180,19 @@ const App = () => {
             </Route>
 
             {/* Auth Routes (no layout wrapper - standalone pages) */}
-            <Route path="/auth/signin" element={<SignIn />} />
-            <Route path="/auth/signup" element={<SignUp />} />
+            <Route path="/app" element={<AppHome />} />
+            <Route path="/sign-in" element={<SignIn />} />
+            <Route path="/sign-up" element={<SignUp />} />
             <Route path="/auth/forgot-password" element={<ForgotPassword />} />
             <Route path="/auth/verify-otp" element={<OTPVerification />} />
             <Route path="/auth/reset-password" element={<ResetPassword />} />
 
             {/* Legacy auth redirects */}
-            <Route path="/signin" element={<Navigate to="/auth/signin" replace />} />
-            <Route path="/signup" element={<SignUpRedirect />} />
+            <Route path="/auth/signin" element={<Moved to="/sign-in" />} />
+            <Route path="/signin" element={<Moved to="/sign-in" />} />
+            <Route path="/login" element={<Moved to="/sign-in" />} />
+            <Route path="/auth/signup" element={<Moved to="/sign-up" />} />
+            <Route path="/signup" element={<Moved to="/sign-up" />} />
 
             {/* Legacy path redirects */}
             <Route path="/customer" element={<Navigate to="/portal/dashboard" replace />} />
@@ -196,6 +236,9 @@ const App = () => {
                 }
               />
               <Route path="drivers" element={<DriverManagement />} />
+              <Route path="drivers/live" element={<LiveDrivers />} />
+              <Route path="drivers/:driver" element={<DriverDetails />} />
+              <Route path="cash" element={<CashHandIns />} />
               <Route path="billing" element={<BillingFinancials />} />
               <Route path="profit-expense" element={<ProfitExpense />} />
               <Route path="marketing" element={<MarketingCampaigns />} />
@@ -209,6 +252,7 @@ const App = () => {
                   </ErrorBoundary>
                 }
               />
+              <Route path="reports/:report" element={<ReportsAnalytics />} />
               <Route path="inventory" element={<Inventory />} />
               <Route path="communications" element={<Communications />} />
               <Route path="system-config" element={<SystemConfig />} />
@@ -219,9 +263,12 @@ const App = () => {
               <Route path="holidays" element={<HolidayCalendar />} />
               <Route path="promotions" element={<AdminPromotions />} />
               <Route path="accounts" element={<Accounts />} />
+              <Route path="accounts/:section" element={<Accounts />} />
               <Route path="invoices" element={<AdminInvoices />} />
+              <Route path="invoices/:invoice" element={<InvoiceDetails />} />
               <Route path="settings" element={<AdminSettings />} />
               <Route path="receipts" element={<Receipts />} />
+              <Route path="receipts/:receipt" element={<ReceiptRecord />} />
             </Route>
 
             {/* Customer Portal */}
@@ -244,6 +291,10 @@ const App = () => {
               />
               <Route
                 path="request-pickup"
+                element={<Moved to="/portal/request-pickup/items" />}
+              />
+              <Route
+                path="request-pickup/:step"
                 element={
                   <ErrorBoundary>
                     <RequestPickup />
@@ -266,10 +317,15 @@ const App = () => {
                   </ErrorBoundary>
                 }
               />
+              <Route path="orders/:order/live" element={<OrderLive />} />
+              <Route path="orders/:order/pay" element={<PayOrder />} />
+              <Route path="orders/:order/review" element={<ReviewOrder />} />
               <Route path="favorites" element={<FavoriteItems />} />
               <Route path="addresses" element={<Addresses />} />
               <Route path="invoices" element={<CustomerInvoices />} />
+              <Route path="invoices/:invoice" element={<InvoiceDetails />} />
               <Route path="payments" element={<PaymentHistory />} />
+              <Route path="payments/:payment" element={<PaymentResult />} />
               <Route path="loyalty" element={<LoyaltyRewards />} />
               <Route path="referrals" element={<Referrals />} />
               <Route path="reviews" element={<CustomerReviews />} />
@@ -288,9 +344,15 @@ const App = () => {
             >
               <Route index element={<Navigate to="/driver/dashboard" replace />} />
               <Route path="dashboard" element={<DriverDashboard />} />
-              <Route path="route" element={<RouteView />} />
-              <Route path="pickup-delivery" element={<PickupDelivery />} />
-              <Route path="orders" element={<PickupDelivery />} />
+              <Route path="available" element={<AvailableOrders />} />
+              <Route path="jobs" element={<DriverJobs />} />
+              <Route path="jobs/:stop" element={<DriverJobPage />} />
+              <Route path="receipts" element={<DriverReceipts />} />
+              <Route path="receipts/new" element={<NewReceipt />} />
+              <Route path="receipts/:receipt" element={<ReceiptDetails />} />
+              {['route', 'orders', 'pickup-delivery'].map((old) => (
+                <Route key={old} path={old} element={<Moved to="/driver/jobs" />} />
+              ))}
               <Route path="cash" element={<CashCollection />} />
               <Route path="notifications" element={<DriverNotifications />} />
             </Route>
@@ -304,11 +366,13 @@ const App = () => {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<ItemIntake />} />
+              <Route index element={<Moved to="/warehouse/intake" />} />
               <Route path="intake" element={<ItemIntake />} />
+              <Route path="intake/:order" element={<ItemIntake />} />
               <Route path="processing" element={<Processing />} />
               <Route path="quality-control" element={<QualityControl />} />
-              <Route path="quality" element={<QualityControl />} />
+              <Route path="quality-control/:order" element={<QualityControl />} />
+              <Route path="quality" element={<Moved to="/warehouse/quality-control" />} />
               <Route path="dispatch" element={<DispatchQueue />} />
             </Route>
 

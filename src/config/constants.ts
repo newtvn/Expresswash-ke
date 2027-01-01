@@ -16,21 +16,21 @@ import {
 export const ORDER_STAGES = [
   { 
     id: 1, 
-    name: "Pending Quote", 
+    name: "Order Placed", 
     icon: Clock, 
-    description: "Awaiting price confirmation" 
+    description: "We have your order" 
   },
   { 
     id: 2, 
-    name: "Quote Sent", 
+    name: "Confirmed", 
     icon: Package, 
-    description: "Quote sent to customer" 
+    description: "Your order is confirmed" 
   },
   { 
     id: 3, 
-    name: "Quote Accepted", 
+    name: "Driver Assigned", 
     icon: CheckCircle2, 
-    description: "Customer accepted quote" 
+    description: "A driver has your order" 
   },
   { 
     id: 4, 

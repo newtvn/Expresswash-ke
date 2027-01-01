@@ -14,9 +14,9 @@ interface OrderCardProps {
 }
 
 const statusVariantMap: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-  pending_quote: 'outline',
-  quote_sent: 'secondary',
-  quote_accepted: 'secondary',
+  pending: 'outline',
+  confirmed: 'secondary',
+  driver_assigned: 'secondary',
   pickup_scheduled: 'secondary',
   picked_up: 'secondary',
   in_washing: 'default',
@@ -31,9 +31,9 @@ const statusVariantMap: Record<string, 'default' | 'secondary' | 'destructive' |
 };
 
 const statusLabelMap: Record<string, string> = {
-  pending_quote: 'Pending Quote',
-  quote_sent: 'Quote Sent',
-  quote_accepted: 'Quote Accepted',
+  pending: 'Order Placed',
+  confirmed: 'Confirmed',
+  driver_assigned: 'Driver Assigned',
   pickup_scheduled: 'Pickup Scheduled',
   picked_up: 'Picked Up',
   in_washing: 'In Washing',

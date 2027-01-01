@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader, Paginator } from '@/components/shared';
 import { Card, CardContent } from '@/components/ui/card';
@@ -10,17 +11,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Droplets, Wind, CheckCircle, Clock, ArrowRight, Timer, Search } from 'lucide-react';
 import { toast } from 'sonner';
-import { getProcessingItemsPage, getWarehouseStats, updateItemStage } from '@/services/warehouseService';
+import { getProcessingItemsPage, getWarehouseStats, moveItem } from '@/services/warehouseService';
 import { ProcessingItem } from '@/types';
-import { supabase } from '@/lib/supabase';
 
-const STAGE_STATUS_MAP: Record<ProcessingItem['stage'], number> = {
-  intake: 4,
-  washing: 6,
-  drying: 7,
-  quality_check: 8,
-  ready_for_dispatch: 9,
-};
+const STAGES: ProcessingItem['stage'][] = ['intake', 'washing', 'drying', 'quality_check', 'ready_for_dispatch'];
 
 const NEXT_STAGE: Record<ProcessingItem['stage'], ProcessingItem['stage'] | null> = {
   intake: 'washing',
@@ -32,7 +26,10 @@ const NEXT_STAGE: Record<ProcessingItem['stage'], ProcessingItem['stage'] | null
 
 export const Processing = () => {
   const qc = useQueryClient();
-  const [stage, setStage] = useState<ProcessingItem['stage']>('intake');
+  const [params, setParams] = useSearchParams();
+  const asked = (params.get('stage') ?? '').replace(/-/g, '_') as ProcessingItem['stage'];
+  const stage = STAGES.includes(asked) ? asked : 'intake';
+  const setStage = (next: ProcessingItem['stage']) => setParams({ stage: next.replace(/_/g, '-') });
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -59,20 +56,17 @@ export const Processing = () => {
   const itemTotal = processingPage?.total ?? 0;
 
   const moveMutation = useMutation({
-    mutationFn: async ({ itemId, currentStage, orderNumber }: { itemId: string; currentStage: ProcessingItem['stage']; orderNumber: string }) => {
+    mutationFn: async ({ itemId, currentStage }: { itemId: string; currentStage: ProcessingItem['stage'] }) => {
       const nextStage = NEXT_STAGE[currentStage];
-      if (!nextStage) throw new Error('Already at final stage');
-      await updateItemStage(itemId, nextStage);
-      // Update order status in orders table
-      const newStatus = STAGE_STATUS_MAP[nextStage];
-      await supabase.from('orders').update({ status: newStatus, updated_at: new Date().toISOString() }).ilike('tracking_code', orderNumber);
+      if (!nextStage) throw new Error('This item is already at its last stage');
+      await moveItem(itemId, nextStage);
     },
     onSuccess: () => {
       toast.success('Item moved to next stage');
       qc.invalidateQueries({ queryKey: ['warehouse', 'processing'] });
       qc.invalidateQueries({ queryKey: ['warehouse', 'stats'] });
     },
-    onError: (e) => toast.error(String(e)),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   function ProcessingTable({ stage: tableStage }: { stage: ProcessingItem['stage'] }) {
@@ -116,14 +110,16 @@ export const Processing = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => moveMutation.mutate({ itemId: item.id, currentStage: item.stage, orderNumber: item.orderNumber })}
+                        onClick={() => moveMutation.mutate({ itemId: item.id, currentStage: item.stage})}
                         disabled={moveMutation.isPending}
                       >
                         <ArrowRight className="mr-1 h-3 w-3" />
                         {nextStage === 'washing' ? 'Start Washing' : nextStage === 'drying' ? 'Move to Dry' : 'Send to QC'}
                       </Button>
                     ) : item.stage === 'quality_check' ? (
-                      <Badge className="bg-orange-100 text-orange-800">Pending QC Tab</Badge>
+                      <Button size="sm" variant="outline" asChild>
+                        <Link to={`/warehouse/quality-control/${item.orderNumber}`}>Check quality</Link>
+                      </Button>
                     ) : (
                       <Badge className="bg-green-100 text-green-800"><CheckCircle className="mr-1 h-3 w-3" />Ready</Badge>
                     )}

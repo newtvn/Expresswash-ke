@@ -56,7 +56,7 @@ export const Referrals = () => {
 
   const handleResend = async (referralId: string) => {
     if (!user?.id) return;
-    const result = await resendReferralInvite(user.id, referralId);
+    const result = await resendReferralInvite(referralId);
     if (result.success) {
       toast.success(result.message);
     } else {
@@ -124,7 +124,7 @@ export const Referrals = () => {
     }
     setSending(true);
     try {
-      const result = await createReferral(user.id, inviteEmail);
+      const result = await createReferral(inviteEmail);
       if (result.success) {
         toast.success(result.message);
         setInviteEmail('');
