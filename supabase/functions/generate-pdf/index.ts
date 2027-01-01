@@ -14,6 +14,7 @@ import { PDFDocument, rgb, StandardFonts } from 'https://esm.sh/pdf-lib@1.17.1';
 import { logger } from '../_shared/logger.ts';
 import { getCaller, isOffice } from '../_shared/caller.ts';
 import { checkRateLimit, createRateLimitResponse, RATE_LIMITS } from '../_shared/rateLimiter.ts';
+import { isServerCall } from '../_shared/serverCall.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -145,6 +146,9 @@ async function mayRead(
   type: 'invoice' | 'receipt',
   id: string,
 ): Promise<boolean> {
+  // The message worker attaches invoices and receipts to what it sends.
+  if (await isServerCall(req)) return true;
+
   const caller = await getCaller(req);
   if (!caller) return false;
   if (isOffice(caller)) return true;
