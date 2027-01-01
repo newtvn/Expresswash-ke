@@ -77,8 +77,8 @@ function asDate(value: unknown): string | null {
   if (!str) return null;
   const parsed = new Date(str);
   if (Number.isNaN(parsed.getTime())) return null;
-  // RPC expects a DATE; send YYYY-MM-DD.
-  return parsed.toISOString().slice(0, 10);
+  // RPC expects a DATE. The day is the day in Nairobi (UTC+3, no summer time).
+  return new Date(parsed.getTime() + 3 * 3600_000).toISOString().slice(0, 10);
 }
 
 serve(async (req: Request) => {
@@ -115,6 +115,27 @@ serve(async (req: Request) => {
     return jsonResponse({ success: false, error: 'Invalid JSON body' }, 400);
   }
 
+  // Once a day the source app sends what it believes it has sent, so that a
+  // missing event shows up in the finance portal.
+  const totals = (event as { daily_totals?: unknown }).daily_totals;
+  if (totals !== undefined) {
+    const day = asString((event as { day?: unknown }).day);
+    const source = asString(event.source_system);
+    if (!source || !day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Array.isArray(totals)) {
+      return jsonResponse({ success: false, error: 'source_system, day and daily_totals are required' }, 400);
+    }
+    const { error } = await createClient(supabaseUrl, supabaseServiceKey).rpc('record_daily_totals', {
+      p_source: source,
+      p_day: day,
+      p_totals: totals,
+    });
+    if (error) {
+      logger.error('Daily totals not saved', { error: error.message, source, day });
+      return jsonResponse({ success: false, error: 'Daily totals not saved' }, 500);
+    }
+    return jsonResponse({ success: true });
+  }
+
   const sourceSystem = asString(event.source_system);
   const eventType = asString(event.event_type);
   const externalId = asString(event.external_id);
@@ -130,10 +151,17 @@ serve(async (req: Request) => {
     return jsonResponse({ success: false, error: 'amount must be a number greater than zero' }, 400);
   }
 
-  const metadata =
-    event.metadata && typeof event.metadata === 'object' && !Array.isArray(event.metadata)
+  const entryDate = asDate(event.occurred_at) ?? asDate(new Date().toISOString());
+  const metadata = {
+    ...(event.metadata && typeof event.metadata === 'object' && !Array.isArray(event.metadata)
       ? (event.metadata as Record<string, unknown>)
-      : {};
+      : {}),
+    // Kept so the same event can be posted again later exactly as it was sent.
+    _at: asString(event.occurred_at) ?? new Date().toISOString(),
+    _day: entryDate,
+    ...(asString(event.debit_account_key) ? { _debit: asString(event.debit_account_key) } : {}),
+    ...(asString(event.credit_account_key) ? { _credit: asString(event.credit_account_key) } : {}),
+  };
 
   try {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
@@ -144,7 +172,7 @@ serve(async (req: Request) => {
       p_external_id: externalId,
       p_amount: amount,
       p_business: asString(event.business),
-      p_entry_date: asDate(event.occurred_at),
+      p_entry_date: entryDate,
       p_provider: asString(event.provider),
       p_currency: asString(event.currency) ?? 'KES',
       p_memo: asString(event.memo),
