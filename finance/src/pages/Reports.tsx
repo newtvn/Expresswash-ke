@@ -75,7 +75,7 @@ export function Reports() {
     if (!query.data) return;
     setBusy(kind);
     try {
-      await (kind === 'pdf' ? downloadPdf : downloadExcel)({ title: REPORTS[report], business: goalhubOnly ? 'Goalhub' : business === 'all' ? 'Expresswash and Goalhub' : name,
+      await (kind === 'pdf' ? downloadPdf : downloadExcel)({ title: REPORTS[report], slug: goalhubOnly ? 'goalhub' : business, business: goalhubOnly ? 'Goalhub' : business === 'all' ? 'Expresswash and Goalhub' : name,
         dates: report === 'money-owed' ? `On ${day(new Date().toISOString())}` : query.data.asOf ? `On ${day(to)}` : `${day(from)} to ${day(to)}`, closed: query.data.closed, sections: query.data.sections });
     } catch { toast.error('The file was not made. Please try again.'); }
     setBusy(undefined);

@@ -9,17 +9,30 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { addMonths, kes, monthEnd, monthStart, today, useBusiness, useDates } from './lib';
+import { addMonths, businessName, kes, monthEnd, monthStart, today, useBusiness, useDates } from './lib';
+
+/** The business's own logo beside its name, wherever records of both are listed together. */
+export const Logo = ({ slug, className }: { slug: string; className?: string }) => (slug === 'expresswash' || slug === 'goalhub'
+  ? <img src={`/brand/${slug}.png`} alt="" className={cn('h-5 w-5 shrink-0 object-contain', className)} /> : null);
+export const BusinessName = ({ slug }: { slug: string }) => <span className="inline-flex items-center gap-2 whitespace-nowrap"><Logo slug={slug} />{businessName(slug)}</span>;
+
+/** A band in one business's own look: its colour, photo, logo and headline font. */
+export const BrandBand = ({ slug, children, className }: { slug: string; children?: ReactNode; className?: string }) => (
+  <div data-brand={slug} className={cn('brand-band flex items-center gap-3 px-4 py-4 sm:px-5', className)}>
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white"><Logo slug={slug} className="h-8 w-8" /></span>
+    <span className="min-w-0"><b className="brand-head block text-xl">{businessName(slug)}</b>{children && <span className="block text-sm">{children}</span>}</span>
+  </div>
+);
 
 /** Every page says which business it is about. */
 export function Page({ title, sub, back, actions, children }: { title: string; sub?: ReactNode; back?: { to: string; label: string }; actions?: ReactNode; children: ReactNode }) {
-  const { business, name } = useBusiness();
+  const { business } = useBusiness();
   return (
     <div className="space-y-6">
       {back && <Link to={back.to} className="inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline"><ArrowLeft className="mr-2 h-4 w-4" />{back.label}</Link>}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          {business && <p className="text-sm font-medium text-muted-foreground">{business === 'all' ? 'Both businesses' : name}</p>}
+          {business && <p className="text-sm font-medium text-muted-foreground">{business === 'all' ? 'Both businesses' : <BusinessName slug={business} />}</p>}
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
           {sub && <p className="mt-1 max-w-2xl text-muted-foreground">{sub}</p>}
         </div>
@@ -49,7 +62,7 @@ export function Tile({ label, value, note, to }: { label: string; value: ReactNo
     <b className="mt-1 block text-2xl font-semibold tabular-nums">{value}</b>
     {note && <span className="text-sm text-muted-foreground">{note}</span>}
   </>;
-  const box = 'block rounded-2xl border p-4';
+  const box = 'block rounded-2xl border bg-card p-4';
   return to ? <Link to={to} className={cn(box, 'hover:bg-accent')}>{body}</Link> : <div className={box}>{body}</div>;
 }
 export const Tiles = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-3">{children}</div>;
@@ -72,7 +85,7 @@ export function Table<T>({ rows, columns, rowKey, empty, foot, label }: { rows: 
   if (!rows.length) return <Empty>{empty}</Empty>;
   const style = (column: Column<T>) => cn('px-3 py-3 sm:px-4', column.number ? 'whitespace-nowrap text-right tabular-nums' : 'text-left', column.wide && 'hidden md:table-cell');
   return (
-    <div className="overflow-x-auto rounded-2xl border" tabIndex={0} role="region" aria-label={label}>
+    <div className="overflow-x-auto rounded-2xl border bg-card" tabIndex={0} role="region" aria-label={label}>
       <table className="w-full border-collapse text-sm">
         <thead><tr className="bg-secondary">{columns.map((column) => <th key={column.head} scope="col" className={cn(style(column), 'font-semibold')}>{column.head}</th>)}</tr></thead>
         <tbody>{rows.map((row) => <tr key={rowKey(row)} className="border-t">{columns.map((column) => <td key={column.head} className={style(column)}>{column.cell(row)}</td>)}</tr>)}</tbody>

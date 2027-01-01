@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { ReceiptForm } from '@/components/receipts/ReceiptForm';
 import { ReceiptPhoto } from '@/components/receipts/ReceiptPhoto';
 import { PAID_WITH, RECEIPT_CATEGORIES, RECEIPT_CHECKS } from '@/services/receiptService';
-import { businessName, day, kes, moment, money, PAY_METHODS, rpc, today, useBusiness, useFilters, useRpc, words } from '../lib';
+import { day, kes, moment, money, PAY_METHODS, rpc, today, useBusiness, useFilters, useRpc, words } from '../lib';
 import { useSession } from '../session';
-import { AmountField, BusyButton, Choice, ChooseBusiness, Empty, Facts, Load, Page, Pager, Panel, ReasonDialog, Table, Tag, TextField, TextLink } from '../ui';
+import { AmountField, BusinessName, BusyButton, Choice, ChooseBusiness, Empty, Facts, Load, Page, Pager, Panel, ReasonDialog, Table, Tag, TextField, TextLink } from '../ui';
 import type { Paged } from '../types';
 import { EntryLines } from './Ledger';
 
@@ -33,7 +33,7 @@ export function Receipts() {
       <Load query={list}>{(data) => <>
         <Table label="Receipts" rows={data.rows} rowKey={(row) => row.id} empty={show === 'waiting' ? 'No receipts are waiting.' : 'Nothing here.'} columns={[
           { head: 'Receipt', cell: (row) => <><TextLink to={`/${row.business}/money-out/receipts/${row.id}`}>{row.supplier || words(row.category)}</TextLink><span className="block text-muted-foreground">{day(row.receipt_date)}</span></> },
-          ...(readOnly ? [{ head: 'Business', cell: (row: Receipt) => businessName(row.business) }] : []),
+          ...(readOnly ? [{ head: 'Business', cell: (row: Receipt) => <BusinessName slug={row.business} /> }] : []),
           { head: 'Sent by', wide: true, cell: (row) => row.who },
           { head: 'For', wide: true, cell: (row) => <>{words(row.category)}{row.vehicle_plate && <span className="block text-muted-foreground">{row.vehicle_plate}</span>}</> },
           { head: 'Look at', cell: (row) => <span className="flex flex-wrap gap-1">{row.checks.length > 0 && <Tag strong>{row.checks.length === 1 ? '1 thing to check' : `${row.checks.length} things to check`}</Tag>}{row.needs_owner && row.status === 'waiting' && <Tag>Owner or admin approves</Tag>}</span> },
@@ -117,7 +117,7 @@ function ReceiptCheck({ row }: { row: Receipt }) {
           </form>
         ) : <Panel><p className="text-3xl font-semibold tabular-nums">{kes(row.amount)}</p><Facts rows={[['Status', <Tag key="status" strong={row.status === 'waiting'}>{words(row.status)}</Tag>], ['Category', words(row.category)], ['Date', day(row.receipt_date)], ['Shop or station', row.supplier], ['VAT', Number(row.vat_amount) ? kes(row.vat_amount) : null]]} /></Panel>}
         <Panel><Facts rows={[
-          ['Business', businessName(row.business)], ['Sent by', `${row.who}, ${moment(row.created_at)}`], ['Paid with', { ...PAID_WITH, collected_cash: 'Cash they collected', own_money: 'Their own money' }[row.paid_with]], ['Receipt number', row.receipt_number],
+          ['Business', <BusinessName key="business" slug={row.business} />], ['Sent by', `${row.who}, ${moment(row.created_at)}`], ['Paid with', { ...PAID_WITH, collected_cash: 'Cash they collected', own_money: 'Their own money' }[row.paid_with]], ['Receipt number', row.receipt_number],
           ['Vehicle', row.vehicle_plate], ['Litres', row.litres && `${row.litres}${row.price_per_litre ? ` at KES ${row.price_per_litre}` : ''}`], ['Odometer', row.odometer && `${money(row.odometer)} km`], ['Note', row.note],
           ['Decided by', row.decided_by_name && `${row.decided_by_name}, ${moment(row.decided_at)}`], ['Reason', row.decision_note], ['Paid back', row.reimbursed_at && `${moment(row.reimbursed_at)}${row.reimbursement_reference ? `, ${row.reimbursement_reference}` : ''}`]]} /></Panel>
         {row.status === 'approved' && row.paid_with === 'own_money' && !row.reimbursed_at && !readOnly && (

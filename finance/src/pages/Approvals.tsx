@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { ReceiptPhoto } from '@/components/receipts/ReceiptPhoto';
 import { businessName, day, kes, moment, money, rpc, useBusiness, useRpc, words } from '../lib';
 import { useSession } from '../session';
-import { Amount, BusyButton, Empty, Facts, Load, Page, Panel, ReasonDialog, Section, Table, Tag, TextLink } from '../ui';
+import { Amount, BusinessName, BusyButton, Empty, Facts, Load, Page, Panel, ReasonDialog, Section, Table, Tag, TextLink } from '../ui';
 import type { Waiting } from '../types';
 import { useAccounts } from '../data';
 import { EntryLines } from './Ledger';
@@ -40,7 +40,7 @@ export function Approvals() {
       <Load query={waiting}>{(rows) => (
         <Table label="Waiting for a decision" rows={rows} rowKey={(row) => row.kind + row.id} empty="Nothing is waiting." columns={[
           { head: 'What', cell: (row) => <><TextLink to={`/${row.business}/approvals/${row.id}`}>{row.title}</TextLink><span className="block text-muted-foreground">{KINDS[row.kind]}</span></> },
-          ...(readOnly ? [{ head: 'Business', cell: (row: Waiting) => businessName(row.business) }] : []),
+          ...(readOnly ? [{ head: 'Business', cell: (row: Waiting) => <BusinessName slug={row.business} /> }] : []),
           { head: 'Asked by', wide: true, cell: (row) => <>{row.who}<span className="block text-muted-foreground">{moment(row.at)}</span></> },
           { head: 'Who decides', wide: true, cell: (row) => <Tag strong={row.needs_owner}>{row.needs_owner ? 'Owner or admin' : 'Finance, admin or owner'}</Tag> },
           { head: 'Amount', number: true, cell: (row) => money(row.amount) },
@@ -124,7 +124,7 @@ function Decision({ item, details, next }: { item: Waiting; details: Request | n
       <Panel>
         <p className="text-sm text-muted-foreground">{KINDS[item.kind]}</p><p className="text-lg font-semibold">{item.title}</p>
         <div className="mt-2"><Amount value={item.amount} /></div>
-        <Facts rows={[['Business', businessName(item.business)], ['Reason', item.detail], ['Asked by', item.who], ['When', moment(item.at)], ['Date', day(item.day)], ...extraFacts(details)]} />
+        <Facts rows={[['Business', <BusinessName key="business" slug={item.business} />], ['Reason', item.detail], ['Asked by', item.who], ['When', moment(item.at)], ['Date', day(item.day)], ...extraFacts(details)]} />
         {readOnly ? <p className="pt-4"><TextLink to={`/${item.business}/approvals/${item.id}`}>{`Open in ${businessName(item.business)} to decide`}</TextLink></p> : (
           <div className="space-y-3 pt-4">
             {blocked && <p className="text-sm text-muted-foreground">{own ? 'Someone else has to approve your own request.' : 'The owner or an admin approves this.'}</p>}
@@ -166,7 +166,7 @@ function Decided({ request }: { request: Request }) {
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <Panel>
         <p className="text-sm text-muted-foreground">{KINDS[request.kind]}</p><p className="text-lg font-semibold">{request.title}</p><div className="mt-2"><Amount value={request.amount} /></div>
-        <Facts rows={[['Answer', <Tag key="status">{words(request.status)}</Tag>], ['Business', businessName(request.business)], ['Reason', request.reason], ['Asked', moment(request.requested_at)], ['Decided', moment(request.decided_at)], ['Note', request.decision_note], ...extraFacts(request),
+        <Facts rows={[['Answer', <Tag key="status">{words(request.status)}</Tag>], ['Business', <BusinessName key="business" slug={request.business} />], ['Reason', request.reason], ['Asked', moment(request.requested_at)], ['Decided', moment(request.decided_at)], ['Note', request.decision_note], ...extraFacts(request),
           ['Sent by', request.result?.next === 'source-app' && `${businessName(request.business)}, within a minute of the approval`], ['PesaPal', pesapal && !sent.isPending ? words(sent.data?.status) || 'Not sent yet' : null], ['PesaPal says', sent.data?.provider_message]]} />
         {pesapal && !sent.isPending && !sent.data && <div className="pt-4"><BusyButton size="lg" busy={send.isPending} onClick={() => send.mutate()}>Send the refund to PesaPal</BusyButton></div>}
         {sent.data?.status === 'processing' && <div className="pt-4"><ReasonDialog label="PesaPal or M-Pesa reference" trigger={<Button size="lg">The refund has arrived</Button>} title="Confirm the refund" text={`Check in PesaPal that ${kes(request.amount)} was sent, then add the reference.`} action="Confirm" busy={done.isPending} onConfirm={(reference, close) => done.mutate(reference, { onSuccess: close })} /></div>}

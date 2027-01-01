@@ -5,11 +5,20 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '../session';
-import { BusyButton, TextField } from '../ui';
+import { businessName } from '../lib';
+import { BusyButton, Logo, TextField } from '../ui';
 
 const Box = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
-  <main className="grid min-h-screen place-items-center p-4">
-    <div className="w-full max-w-sm space-y-6">
+  <main className="grid min-h-screen grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
+    <div className="grid grid-cols-2 lg:grid-cols-1 lg:grid-rows-2">
+      {['expresswash', 'goalhub'].map((slug) => (
+        <div key={slug} data-brand={slug} className="brand-band flex flex-col items-start justify-end gap-3 p-4 sm:p-6 lg:p-10">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white lg:h-20 lg:w-20"><Logo slug={slug} className="h-9 w-9 lg:h-14 lg:w-14" /></span>
+          <b className="brand-head text-lg lg:text-4xl">{businessName(slug)}</b>
+        </div>
+      ))}
+    </div>
+    <div className="mx-auto w-full max-w-sm space-y-6 self-center px-4 py-8">
       <div><p className="text-sm font-medium text-muted-foreground">Group Finance</p><h1 className="mt-1 text-2xl font-semibold">{title}</h1><p className="mt-1 text-muted-foreground">{text}</p></div>
       {children}
     </div>

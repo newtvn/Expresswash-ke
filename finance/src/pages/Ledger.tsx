@@ -5,9 +5,9 @@ import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { businessName, day, moment, money, rpc, today, useBusiness, useDates, useFilters, useRpc, words } from '../lib';
+import { day, moment, money, rpc, today, useBusiness, useDates, useFilters, useRpc, words } from '../lib';
 import { useSession } from '../session';
-import { BusyButton, Choice, ChooseBusiness, DateRange, Empty, Facts, Load, Page, Pager, Panel, ReasonDialog, Section, Table, Tag, TextField, TextLink } from '../ui';
+import { BusinessName, BusyButton, Choice, ChooseBusiness, DateRange, Empty, Facts, Load, Page, Pager, Panel, ReasonDialog, Section, Table, Tag, TextField, TextLink } from '../ui';
 import { accountOptions, useAccounts } from '../data';
 import type { Entry, Paged } from '../types';
 
@@ -48,7 +48,7 @@ export function Ledger() {
       <Load query={list}>{(data) => <>
         <Table label="Ledger entries" rows={data.rows} rowKey={(row) => row.id} empty="No entries in these dates." columns={[
           { head: 'Date', cell: (row) => <TextLink to={`/${row.business ?? business}/ledger/${row.id}`}>{day(row.date)}</TextLink> },
-          ...(readOnly ? [{ head: 'Business', cell: (row: Entry) => businessName(row.business) }] : []),
+          ...(readOnly ? [{ head: 'Business', cell: (row: Entry) => <BusinessName slug={row.business} /> }] : []),
           { head: 'What', cell: (row) => <>{row.memo || words(row.source)}<span className="block text-muted-foreground">{row.number}</span></> },
           { head: 'Accounts', wide: true, cell: (row) => <span className="text-muted-foreground">{[...new Set(row.lines.map((line) => line.account))].join(', ')}</span> },
           { head: 'Amount', number: true, cell: (row) => <>{money(row.amount)}{row.status === 'reversed' && <span className="block"><Tag>Reversed</Tag></span>}</> },
@@ -72,7 +72,7 @@ export function EntryRecord() {
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Lines entry={entry} />
           <Panel>
-            <Facts rows={[['Number', entry.number], ['Date', day(entry.date)], ['Business', businessName(entry.business)], ['What', entry.memo], ['From', words(entry.source)], ['Saved by', entry.created_by ?? 'Automatic'], ['Saved', moment(entry.created_at)],
+            <Facts rows={[['Number', entry.number], ['Date', day(entry.date)], ['Business', <BusinessName key="business" slug={entry.business} />], ['What', entry.memo], ['From', words(entry.source)], ['Saved by', entry.created_by ?? 'Automatic'], ['Saved', moment(entry.created_at)],
               ['Status', entry.status === 'reversed' ? 'Reversed' : 'Posted'], ['Linked entry', entry.reversed_by && <TextLink to={`/${entry.business}/ledger/${entry.reversed_by}`}>Open it</TextLink>]]} />
             {!readOnly && entry.status === 'posted' && (
               <div className="pt-4">

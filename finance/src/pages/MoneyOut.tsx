@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { RECEIPT_CATEGORIES } from '@/services/receiptService';
 import { BUSINESSES, businessName, day, kes, money, PAY_METHODS, rpc, today, useBusiness, useDates, useFilters, useRpc, words } from '../lib';
-import { Amount, AmountField, BusyButton, Choice, ChooseBusiness, DateRange, Empty, Facts, Load, Page, Pager, Panel, Table, Tag, TextField, TextLink, Tile, Tiles } from '../ui';
+import { Amount, AmountField, BusinessName, BusyButton, Choice, ChooseBusiness, DateRange, Empty, Facts, Load, Page, Pager, Panel, Table, Tag, TextField, TextLink, Tile, Tiles } from '../ui';
 import type { HomeRow } from '../types';
 import { useBills } from '../data';
 import { BillTable } from './Bills';
@@ -60,7 +60,7 @@ export function MoneyOut() {
         <Load query={expenses}>{({ rows, count }) => <>
           <Table label="Expenses" rows={rows} rowKey={(row) => row.id} empty="No expenses in these dates." columns={[
             { head: 'Date', cell: (row) => <TextLink to={`/${row.business}/money-out/expenses/${row.id}`}>{day(row.expense_date)}</TextLink> },
-            ...(readOnly ? [{ head: 'Business', cell: (row: Expense) => businessName(row.business) }] : []),
+            ...(readOnly ? [{ head: 'Business', cell: (row: Expense) => <BusinessName slug={row.business} /> }] : []),
             { head: 'What', cell: (row) => <>{row.description}<span className="block text-muted-foreground">{words(row.category)}</span></> },
             { head: 'Paid with', wide: true, cell: (row) => words(row.payment_method) },
             { head: 'Status', wide: true, cell: (row) => <Status value={row.status} /> },
@@ -91,7 +91,7 @@ export function ExpenseRecord() {
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Panel>
             <Amount value={row.amount} />
-            <Facts rows={[['What', row.description], ['Business', businessName(row.business)], ['Date', day(row.expense_date)], ['Category', words(row.category)], ['Supplier', row.supplier], ['VAT', Number(row.vat_amount) ? kes(row.vat_amount) : null],
+            <Facts rows={[['What', row.description], ['Business', <BusinessName key="business" slug={row.business} />], ['Date', day(row.expense_date)], ['Category', words(row.category)], ['Supplier', row.supplier], ['VAT', Number(row.vat_amount) ? kes(row.vat_amount) : null],
               ['Paid with', words(row.payment_method)], ['Reference', row.reference_number], ['Status', <Status key="status" value={row.status} />],
               ['Receipt', row.expense_receipts[0] && <TextLink to={`/${row.business}/money-out/receipts/${row.expense_receipts[0].id}`}>Open the photo</TextLink>]]} />
             {row.status === 'pending' && <p className="pt-3"><TextLink to={`/${row.business}/approvals/${row.id}`}>Go to approval</TextLink></p>}

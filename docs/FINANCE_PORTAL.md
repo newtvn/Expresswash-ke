@@ -20,6 +20,8 @@ One site for the books of Expresswash and Goalhub. It lives in `finance/`, share
 
 `/:business` is `all`, `expresswash` or `goalhub`. `all` is for looking only.
 
+Each business's pages wear its own colours, logo and fonts. `all`, settings and history are neutral and show both logos. The looks are set in `finance/src/finance.css`, and the logos and photos are in `finance/public/brand/`.
+
 | Page | Address |
 | --- | --- |
 | Home | `/:business/home` |

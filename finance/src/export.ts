@@ -1,6 +1,6 @@
 /** A report as plain rows, so the screen, the PDF and the spreadsheet always agree. */
 export interface Report {
-  title: string; business: string; dates: string; closed: string;
+  title: string; business: string; slug: string; dates: string; closed: string;
   sections: { title: string; columns: string[]; rows: (string | number)[][]; total?: (string | number)[] }[];
 }
 const fileName = (report: Report) => `${report.title} ${report.business} ${report.dates}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
@@ -10,6 +10,16 @@ const text = (value: string | number) => (typeof value === 'number' ? (value < 0
 export async function downloadPdf(report: Report) {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const pdf = new jsPDF();
+  // A page for one business carries its logo and colour; one for both carries the two logos.
+  const brands = report.slug === 'all' ? ['expresswash', 'goalhub'] : [report.slug];
+  const [red, green, blue] = { expresswash: [0, 122, 244], goalhub: [30, 91, 69] }[report.slug] ?? [26, 26, 26];
+  pdf.setFillColor(red, green, blue).rect(0, 0, 210, 4, 'F');
+  await Promise.all(brands.map(async (slug, index) => {
+    const image = new Image();
+    image.src = `/brand/${slug}.png`;
+    // A report still downloads when a logo cannot be read.
+    await image.decode().then(() => pdf.addImage(image, 'PNG', 184 - index * 15, 11, 12, 12), () => undefined);
+  }));
   pdf.setFontSize(16).text(report.title, 14, 18);
   pdf.setFontSize(10).text([report.business, report.dates, report.closed, 'Kenya shillings'], 14, 25);
   let y = 47;

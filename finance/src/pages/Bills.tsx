@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { readReceiptPhoto, uploadReceiptPhoto } from '@/services/receiptService';
 import { ReceiptPhoto } from '@/components/receipts/ReceiptPhoto';
-import { businessName, day, kes, money, PAY_METHODS, rpc, today, useBusiness, words } from '../lib';
+import { day, kes, money, PAY_METHODS, rpc, today, useBusiness, words } from '../lib';
 import { useSession } from '../session';
-import { Amount, AmountField, BusyButton, Choice, ChooseBusiness, Empty, Facts, Field, Load, Page, Panel, ReasonDialog, Section, Table, Tag, TextField, TextLink } from '../ui';
+import { Amount, AmountField, BusinessName, BusyButton, Choice, ChooseBusiness, Empty, Facts, Field, Load, Page, Panel, ReasonDialog, Section, Table, Tag, TextField, TextLink } from '../ui';
 import type { Bill, Contact } from '../types';
 import { accountOptions, BILL_COLUMNS, useAccounts } from '../data';
 import { EntryLines } from './Ledger';
@@ -21,7 +21,7 @@ const BillStatus = ({ bill }: { bill: Bill }) => {
 export const BillTable = ({ rows, readOnly }: { rows: Bill[]; readOnly?: boolean }) => (
   <Table label="Supplier bills" rows={rows} rowKey={(row) => row.id} empty="No supplier bills yet." columns={[
     { head: 'Supplier', cell: (row) => <><TextLink to={`/${row.business}/money-out/bills/${row.id}`}>{row.contacts?.name ?? row.bill_number}</TextLink><span className="block text-muted-foreground">{row.metadata.supplier_number || row.bill_number}</span></> },
-    ...(readOnly ? [{ head: 'Business', cell: (row: Bill) => businessName(row.business) }] : []),
+    ...(readOnly ? [{ head: 'Business', cell: (row: Bill) => <BusinessName slug={row.business} /> }] : []),
     { head: 'Due', wide: true, cell: (row) => day(row.due_date) }, { head: 'Status', cell: (row) => <BillStatus bill={row} /> },
     { head: 'Total', wide: true, number: true, cell: (row) => money(row.total) }, { head: 'Left to pay', number: true, cell: (row) => money(row.balance_due) },
   ]} />
@@ -52,7 +52,7 @@ export function BillRecord() {
           <div className="space-y-4">
             <Panel>
               <p className="text-sm text-muted-foreground">Left to pay</p><Amount value={bill.balance_due} />
-              <Facts rows={[['Supplier', bill.contacts?.name], ['Business', businessName(bill.business)], ['Their number', bill.metadata.supplier_number], ['Our number', bill.bill_number], ['Date', day(bill.issue_date)], ['Due', day(bill.due_date)], ['Status', <BillStatus key="status" bill={bill} />],
+              <Facts rows={[['Supplier', bill.contacts?.name], ['Business', <BusinessName key="business" slug={bill.business} />], ['Their number', bill.metadata.supplier_number], ['Our number', bill.bill_number], ['Date', day(bill.issue_date)], ['Due', day(bill.due_date)], ['Status', <BillStatus key="status" bill={bill} />],
                 ['Total', kes(bill.total)], ['VAT', Number(bill.tax_total) ? kes(bill.tax_total) : null], ['Paid', kes(bill.amount_paid)], ['Note', bill.notes]]} />
               {!readOnly && Number(bill.balance_due) > 0 && <div className="pt-4">
                 <ReasonDialog optional label="Payment reference" trigger={<Button size="lg">Record a payment</Button>} title="Record a payment" text="Pay the supplier first, then record it here." action="Save payment" busy={pay.isPending}

@@ -1,6 +1,7 @@
 @import "@/index.css";
 
-/* Shared by both businesses, so it carries neither brand colour. */
+/* Three looks. "All" belongs to both businesses, so it stays neutral and shows both logos.
+   A page for one business wears that business's own colours and fonts. */
 :root {
   --primary: 0 0% 10%;
   --primary-foreground: 0 0% 100%;
@@ -13,6 +14,87 @@
   --secondary-foreground: 0 0% 10%;
   --border: 0 0% 87%;
   --input: 0 0% 72%;
+  --page: #fff;
+  --brand: #1a1a1a;
+  --text-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --head-font: var(--text-font);
+  --side: #fff;
+  --side-text: inherit;
+  --side-line: hsl(0 0% 87%);
+  --side-hover: hsl(0 0% 94%);
+  --side-on: #1a1a1a;
+  --side-on-text: #fff;
+  --side-badge: hsl(0 0% 90%);
+  --side-badge-text: #1a1a1a;
 }
-body { background: #fff; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-h1, h2, h3, button, input, select, textarea { font-family: inherit; }
+/* Expresswash: blue #007AF4, navy #0E2F60, Outfit. */
+:root[data-brand="expresswash"] {
+  --foreground: 216 75% 22%;
+  --card-foreground: 216 75% 22%;
+  --popover-foreground: 216 75% 22%;
+  --primary: 210 100% 45%; /* the brand blue, a shade deeper so white text on it reads well */
+  --ring: 210 100% 45%;
+  --accent: 210 100% 95%;
+  --accent-foreground: 216 75% 22%;
+  --secondary: 210 60% 96%;
+  --secondary-foreground: 216 75% 22%;
+  --muted: 210 60% 96%;
+  --muted-foreground: 216 22% 40%;
+  --border: 213 35% 88%;
+  --input: 213 25% 70%;
+  --brand: #007AF4;
+  --text-font: "TT Fors", Outfit, system-ui, sans-serif;
+  --side: #fff;
+  --side-line: hsl(213 35% 88%);
+  --side-hover: hsl(210 100% 95%);
+  --side-on: #0E2F60;
+  --side-badge: #007AF4;
+  --side-badge-text: #fff;
+}
+/* Goalhub: deep green #1E5B45, orange #F85509, lime #F7FF58, off white #F2F2F2, Cabin and Manrope. */
+:root[data-brand="goalhub"] {
+  --foreground: 153 60% 6%;
+  --card-foreground: 153 60% 6%;
+  --popover-foreground: 153 60% 6%;
+  --primary: 19 97% 50%;
+  --primary-foreground: 153 60% 6%;
+  --ring: 158 50% 24%;
+  --accent: 147 19% 91%;
+  --accent-foreground: 153 60% 6%;
+  --secondary: 147 19% 91%;
+  --secondary-foreground: 153 60% 6%;
+  --muted: 147 19% 94%;
+  --muted-foreground: 153 12% 34%;
+  --border: 147 12% 84%;
+  --input: 150 10% 64%;
+  --page: #F2F2F2;
+  --brand: #1E5B45;
+  --text-font: "TT Fors", Manrope, system-ui, sans-serif;
+  --head-font: "Berlin Sans", Cabin, Manrope, system-ui, sans-serif;
+  --side: linear-gradient(rgb(6 24 15 / .72), rgb(6 24 15 / .9)), url("/brand/goalhub-turf.jpg") center / cover #06180F;
+  --side-text: #fff;
+  --side-line: rgb(255 255 255 / .2);
+  --side-hover: rgb(255 255 255 / .12);
+  --side-on: #1E5B45;
+  --side-badge: #F7FF58;
+  --side-badge-text: #06180F;
+}
+body { background: var(--page); font-family: var(--text-font); }
+h1, h2, h3 { font-family: var(--head-font); }
+button, input, select, textarea { font-family: inherit; }
+.side { background: var(--side); color: var(--side-text); }
+.brand-head { font-family: var(--head-font); font-weight: 700; }
+.side .font-sans { font-family: var(--text-font); }
+
+/* A band in one brand's look, also on a page that shows both. */
+.brand-band { color: #fff; background-position: right center; background-size: cover; }
+.brand-band[data-brand="expresswash"] {
+  --head-font: "TT Fors", Outfit, system-ui, sans-serif;
+  background-color: #0E2F60;
+  background-image: linear-gradient(90deg, #0E2F60 35%, rgb(0 122 244 / .55)), url("/brand/expresswash.jpg");
+}
+.brand-band[data-brand="goalhub"] {
+  --head-font: "Berlin Sans", Cabin, Manrope, system-ui, sans-serif;
+  background-color: #1E5B45;
+  background-image: linear-gradient(90deg, #1E5B45 35%, rgb(30 91 69 / .3)), url("/brand/goalhub.jpg");
+}

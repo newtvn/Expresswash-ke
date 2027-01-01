@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { businessName, kes, moment, rpc, useFilters, useRpc, words } from '../lib';
 import { useSession } from '../session';
-import { AmountField, BusyButton, Choice, Empty, Load, Page, Pager, Panel, ReasonDialog, Section, Table, Tag, TextField } from '../ui';
+import { AmountField, BusinessName, BusyButton, Choice, Empty, Load, Page, Pager, Panel, ReasonDialog, Section, Table, Tag, TextField } from '../ui';
 import type { Account, Settings } from '../types';
 import { useAccounts } from '../data';
 
@@ -67,7 +67,7 @@ function SettingsForm({ row, tab }: { row: Settings; tab: 'limits' | 'vat' }) {
   const off = !person?.owner;
   return (
     <form onSubmit={(event) => { event.preventDefault(); save.mutate(); }}><Panel className="space-y-4">
-      <h2 className="text-lg font-semibold">{businessName(row.business)}</h2>
+      <h2 className="text-lg font-semibold"><BusinessName slug={row.business} /></h2>
       {tab === 'limits' ? (
         <AmountField label="Finance can approve up to (KES)" required disabled={off} value={form.approval_limit} onValue={set('approval_limit')} hint={`Now ${kes(row.approval_limit)}. Above this, and for every manual entry, the owner or an admin approves.`} />
       ) : <>
@@ -123,7 +123,7 @@ export function History() {
       <Load query={query}>{({ rows, count }) => <Section title={`${count} ${count === 1 ? 'action' : 'actions'}`}>
         <Table label="History" rows={rows} rowKey={(row) => String(row.id)} empty="Nothing has happened yet." columns={[
           { head: 'When', cell: (row) => <span className="whitespace-nowrap">{moment(row.at)}</span> }, { head: 'Who', wide: true, cell: (row) => row.who_name ?? 'Automatic' },
-          { head: 'What', cell: (row) => <>{row.action}<span className="block text-muted-foreground">{row.subject}</span><span className="block text-muted-foreground md:hidden">{row.who_name}</span></> }, { head: 'Business', wide: true, cell: (row) => (row.business ? businessName(row.business) : 'Shared') },
+          { head: 'What', cell: (row) => <>{row.action}<span className="block text-muted-foreground">{row.subject}</span><span className="block text-muted-foreground md:hidden">{row.who_name}</span></> }, { head: 'Business', wide: true, cell: (row) => (row.business ? <BusinessName slug={row.business} /> : 'Shared') },
           { head: 'Details', wide: true, cell: (row) => <span className="text-muted-foreground">{[describe(row.detail), changed(row.detail)].filter(Boolean).join('. ')}</span> }]} />
         <Pager page={page} count={count} onPage={(value) => set({ page: String(value || '') })} />
       </Section>}</Load>

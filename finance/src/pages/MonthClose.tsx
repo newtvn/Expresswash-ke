@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { addMonths, businessName, kes, moment, monthEnd, monthName, rpc, today, useBusiness, useRpc } from '../lib';
 import { useSession } from '../session';
-import { BusyButton, Load, Page, Panel, ReasonDialog, Tag, TextLink, Tile, Tiles } from '../ui';
+import { BusinessName, BusyButton, Load, Page, Panel, ReasonDialog, Tag, TextLink, Tile, Tiles } from '../ui';
 import type { MonthCheck } from '../types';
 
 export function MonthClose() {
@@ -41,7 +41,7 @@ function Month({ business, month }: { business: string; month: string }) {
   return (
     <Load query={query}>{(data) => (
       <div className="space-y-5">
-        {readOnly && <h2 className="text-lg font-semibold">{businessName(business)}</h2>}
+        {readOnly && <h2 className="text-lg font-semibold"><BusinessName slug={business} /></h2>}
         <div className="flex flex-wrap items-center gap-3"><Tag strong={data.status === 'closed'}>{{ open: 'Open', waiting: 'Waiting for the owner', closed: 'Closed' }[data.status]}</Tag>
           {data.status !== 'open' && data.prepared_by && <span className="text-sm text-muted-foreground">Prepared by {data.prepared_by}, {moment(data.prepared_at)}</span>}
           {data.status === 'closed' && <span className="text-sm text-muted-foreground">Signed by {data.signed_by}, {moment(data.signed_at)}</span>}</div>

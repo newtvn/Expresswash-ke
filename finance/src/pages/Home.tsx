@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { businessName, day, kes, monthName, useBusiness, useRpc } from '../lib';
-import { Empty, Load, Page, Section, Tile, Tiles } from '../ui';
+import { BrandBand, BusinessName, Empty, Load, Page, Section, Tile, Tiles } from '../ui';
 import type { HomeRow } from '../types';
 
-const SHADES: Record<string, string> = { expresswash: 'bg-neutral-600', goalhub: 'bg-neutral-300 ring-1 ring-inset ring-neutral-600' };
+const SHADES: Record<string, string> = { expresswash: 'bg-[#007AF4]', goalhub: 'bg-[#1E5B45]' };
 
 export function Home() {
   const { business, readOnly } = useBusiness();
@@ -28,11 +28,11 @@ export function Home() {
           <>
             <Section title="What needs doing">
               {todo.length === 0 ? <Empty>Nothing is waiting. Everything is up to date.</Empty> : (
-                <ul className="divide-y overflow-hidden rounded-2xl border">
+                <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
                   {todo.map((item) => (
-                    <li key={item.to + item.text}><Link to={item.to} className="flex min-h-14 items-center gap-4 px-4 hover:bg-accent">
+                    <li key={item.to + item.text}><Link to={item.to} className="flex min-h-14 items-center gap-4 px-4 py-2.5 hover:bg-accent">
                       <b className="w-8 text-right text-lg tabular-nums">{item.count}</b>
-                      <span className="flex-1">{item.text}{readOnly && <span className="block text-sm text-muted-foreground">{businessName(item.business)}</span>}</span>
+                      <span className="flex-1">{item.text}{readOnly && <span className="mt-0.5 block text-sm text-muted-foreground"><BusinessName slug={item.business} /></span>}</span>
                       <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     </Link></li>
                   ))}
@@ -50,11 +50,12 @@ export function Home() {
             <Section title="Where the money is">
               <div className="grid gap-3 md:grid-cols-2">
                 {rows.map((row) => (
-                  <div key={row.business} className="rounded-2xl border p-4">
-                    <p className="font-semibold">{row.name}</p>
+                  <div key={row.business} className="overflow-hidden rounded-2xl border bg-card">
+                    <BrandBand slug={row.business}>{row.last_close ? `Closed up to ${monthName(row.last_close)}` : 'No month closed yet'}</BrandBand>
+                    <div className="px-4 py-2 sm:px-5">
                     {row.cash.length === 0 && <p className="py-3 text-sm text-muted-foreground">No money recorded yet.</p>}
                     {row.cash.map((account) => <Link key={account.key} to={`/${row.business}/reconcile/${account.key}`} className="flex min-h-11 items-center justify-between border-b last:border-0 hover:bg-accent"><span>{account.name}</span><span className="tabular-nums">{kes(account.balance)}</span></Link>)}
-                    <p className="pt-3 text-sm text-muted-foreground">{row.last_close ? `Closed up to ${monthName(row.last_close)}` : 'No month closed yet'}</p>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -69,7 +70,7 @@ export function Home() {
         const top = Math.max(...starts.map(total), 1);
         return (
           <Section title="Money in by week">
-            {names.length > 1 && <div className="flex gap-5 text-sm">{names.map((name) => <span key={name} className="flex items-center gap-2"><i className={`h-3.5 w-3.5 rounded ${SHADES[name]}`} />{businessName(name)}</span>)}</div>}
+            {names.length > 1 && <div className="flex gap-5 text-sm">{names.map((name) => <span key={name} className="flex items-center gap-2"><i className={`h-3.5 w-3.5 rounded ${SHADES[name]}`} /><BusinessName slug={name} /></span>)}</div>}
             <ul className="space-y-2.5">
               {starts.map((week) => (
                 <li key={week} className="grid grid-cols-[6rem_minmax(0,1fr)_7.5rem] items-center gap-3 text-sm">

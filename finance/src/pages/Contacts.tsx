@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { supabase } from '@/lib/supabase';
 import { businessName, day, money, useBusiness, useFilters, words } from '../lib';
-import { BusyButton, Choice, Empty, Facts, Load, Page, Pager, Panel, Section, Table, TextField, TextLink } from '../ui';
+import { BusinessName, BusyButton, Choice, Empty, Facts, Load, Page, Pager, Panel, Section, Table, TextField, TextLink } from '../ui';
 import type { Contact } from '../types';
 import { useBills } from '../data';
 import { BillTable } from './Bills';
@@ -42,7 +42,7 @@ export function Contacts() {
       </div>
       <Load query={query}>{({ rows, count }) => <>
         <Table label="Contacts" rows={rows} rowKey={(row) => row.id} empty="No contacts found." columns={[
-          { head: 'Name', cell: (row) => <TextLink to={`/${row.business}/contacts/${row.id}`}>{row.name}</TextLink> }, ...(readOnly ? [{ head: 'Business', cell: (row: Contact) => businessName(row.business) }] : []),
+          { head: 'Name', cell: (row) => <TextLink to={`/${row.business}/contacts/${row.id}`}>{row.name}</TextLink> }, ...(readOnly ? [{ head: 'Business', cell: (row: Contact) => <BusinessName slug={row.business} /> }] : []),
           { head: 'Type', cell: (row) => TYPES[row.contact_type] }, { head: 'Phone', wide: true, cell: (row) => row.phone }, { head: 'Email', wide: true, cell: (row) => row.email }]} />
         <Pager page={page} count={count} onPage={(value) => set({ page: String(value || '') })} />
       </>}</Load>
@@ -75,7 +75,7 @@ export function ContactRecord() {
   return (
     <Page title={contact?.name ?? 'Contact'} back={{ to: `/${business}/contacts`, label: 'Contacts' }} actions={contact && !readOnly && <ContactDialog business={contact.business} contact={contact} trigger={<Button size="lg" variant="outline">Edit</Button>} />}>
       <Load query={query}>{(row) => !row ? <Empty>This contact was not found.</Empty> : <>
-        <Panel className="max-w-xl"><Facts rows={[['Business', businessName(row.business)], ['Type', TYPES[row.contact_type]], ['Phone', row.phone], ['Email', row.email], ['KRA PIN', row.tax_pin]]} /></Panel>
+        <Panel className="max-w-xl"><Facts rows={[['Business', <BusinessName key="business" slug={row.business} />], ['Type', TYPES[row.contact_type]], ['Phone', row.phone], ['Email', row.email], ['KRA PIN', row.tax_pin]]} /></Panel>
         {row.app_user_id && <Section title="Invoices"><Load query={invoices}>{(rows) => <Table label="Invoices" rows={rows} rowKey={(item) => item.id} empty="No invoices yet." columns={[
           { head: 'Invoice', cell: (item) => <TextLink to={`/${item.business}/money-owed/${item.id}`}>{item.invoice_number}</TextLink> }, { head: 'Date', cell: (item) => day(item.issued_at) }, { head: 'Status', wide: true, cell: (item) => words(item.status) }, { head: 'Total', number: true, cell: (item) => money(item.total) }, { head: 'Left to pay', number: true, cell: (item) => money(item.balance) }]} />}</Load></Section>}
         {row.contact_type !== 'customer' && <Section title="Bills"><Load query={bills}>{(rows) => <BillTable rows={rows} />}</Load></Section>}

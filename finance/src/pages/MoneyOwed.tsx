@@ -3,8 +3,8 @@ import { useParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
 import { toast } from 'sonner';
-import { businessName, day, kes, moment, money, rpc, useBusiness, useRpc, words } from '../lib';
-import { Amount, BusyButton, Empty, Facts, Load, Page, Panel, Section, Table, Tag, TextField, TextLink, Tile, Tiles } from '../ui';
+import { day, kes, moment, money, rpc, useBusiness, useRpc, words } from '../lib';
+import { Amount, BusinessName, BusyButton, Empty, Facts, Load, Page, Panel, Section, Table, Tag, TextField, TextLink, Tile, Tiles } from '../ui';
 import type { MoneyOwed, OwedRow } from '../types';
 import { EntryLines } from './Ledger';
 
@@ -32,7 +32,7 @@ export function MoneyOwedPage() {
           <TextField className="max-w-sm" label="Search" type="search" placeholder="Customer or invoice" value={search} onValue={setSearch} />
           <Table label="Open invoices" rows={rows} rowKey={(row) => row.id} empty={data.rows.length ? 'No invoice matches your search.' : 'Nobody owes anything.'} columns={[
             { head: 'Customer', cell: (row) => <><TextLink to={`/${row.business}/money-owed/${row.id}`}>{row.customer_name}</TextLink><span className="block text-muted-foreground">{row.invoice_number}</span></> },
-            ...(readOnly ? [{ head: 'Business', cell: (row: OwedRow) => businessName(row.business) }] : []),
+            ...(readOnly ? [{ head: 'Business', cell: (row: OwedRow) => <BusinessName slug={row.business} /> }] : []),
             { head: 'Due', wide: true, cell: (row) => day(row.due_on) }, { head: 'Age', cell: (row) => <Late days={row.days_late} /> },
             { head: 'Left to pay', number: true, cell: (row) => money(row.balance) },
             ...(readOnly ? [] : [{ head: 'Reminder', wide: true, cell: (row: OwedRow) => <Reminder row={row} /> }]),
@@ -53,7 +53,7 @@ export function InvoiceRecord() {
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Panel>
             <p className="text-sm text-muted-foreground">Left to pay</p><Amount value={row.balance} />
-            <Facts rows={[['Invoice', row.invoice_number], ['Business', businessName(row.business)], ['Customer', row.customer_name], ['Phone', row.customer_phone], ['Email', row.customer_email], ['Order', row.order_tracking_code], ['Sent', moment(row.issued_at)], ['Due', day(row.due_on)],
+            <Facts rows={[['Invoice', row.invoice_number], ['Business', <BusinessName key="business" slug={row.business} />], ['Customer', row.customer_name], ['Phone', row.customer_phone], ['Email', row.customer_email], ['Order', row.order_tracking_code], ['Sent', moment(row.issued_at)], ['Due', day(row.due_on)],
               ['Status', Number(row.balance) > 0 ? <Late key="late" days={row.days_late} /> : words(row.status)], ['Before VAT', kes(row.subtotal)], ['Discount', Number(row.discount) ? kes(row.discount) : null], ['VAT', Number(row.vat_amount) ? kes(row.vat_amount) : null], ['Total', kes(row.total)], ['Paid', kes(row.paid_amount)], ['Note', row.notes]]} />
             {!readOnly && Number(row.balance) > 0 && <div className="pt-4"><Reminder row={row} big /></div>}
           </Panel>

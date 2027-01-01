@@ -3,8 +3,8 @@ import { useParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { businessName, kes, moment, money, PAY_METHODS, rpc, useBusiness, useDates, useFilters, useRpc, words } from '../lib';
-import { Amount, AmountField, Choice, DateRange, Empty, Facts, Load, Page, Pager, Panel, ReasonDialog, Table, Tag, TextField, TextLink, Tile, Tiles } from '../ui';
+import { kes, moment, money, PAY_METHODS, rpc, useBusiness, useDates, useFilters, useRpc, words } from '../lib';
+import { Amount, AmountField, BusinessName, Choice, DateRange, Empty, Facts, Load, Page, Pager, Panel, ReasonDialog, Table, Tag, TextField, TextLink, Tile, Tiles } from '../ui';
 import type { MoneyIn, Paged } from '../types';
 import { EntryLines } from './Ledger';
 
@@ -21,7 +21,7 @@ export function MoneyInList() {
         <Tiles><Tile label="Received" value={kes(data.total)} /><Tile label="Payments" value={data.count} /></Tiles>
         <Table label="Payments" rows={data.rows} rowKey={(row) => row.id} empty="No payments in these dates." columns={[
           { head: 'When', cell: (row) => <TextLink to={`/${row.business}/money-in/${row.id}`}>{moment(row.at)}</TextLink> },
-          ...(readOnly ? [{ head: 'Business', cell: (row: MoneyIn) => businessName(row.business) }] : []),
+          ...(readOnly ? [{ head: 'Business', cell: (row: MoneyIn) => <BusinessName slug={row.business} /> }] : []),
           { head: 'For', cell: (row) => <>{words(row.what) || 'Payment'}{row.who && <span className="block text-muted-foreground">{row.who}</span>}</> },
           { head: 'Paid with', wide: true, cell: (row) => <>{words(row.method)}{row.reference && <span className="block break-all text-muted-foreground">{row.reference}</span>}</> },
           { head: 'Status', wide: true, cell: (row) => (row.on_statement ? <Tag>On the statement</Tag> : row.entry_id ? <Tag>In the ledger</Tag> : <Tag strong>Not in the ledger</Tag>) },
@@ -53,7 +53,7 @@ export function MoneyInRecord() {
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Panel>
             <Amount value={row.amount} />
-            <Facts rows={[['When', moment(row.at)], ['Business', businessName(row.business)], ['From', row.who], ['For', words(row.what)], ['Paid with', words(row.method)], ['Reference', row.reference],
+            <Facts rows={[['When', moment(row.at)], ['Business', <BusinessName key="business" slug={row.business} />], ['From', row.who], ['For', words(row.what)], ['Paid with', words(row.method)], ['Reference', row.reference],
               ['Statement', row.on_statement ? 'Matched' : 'Not matched yet'], ['Invoice', row.invoice_id && <TextLink to={`/${row.business}/money-owed/${row.invoice_id}`}>Open the invoice</TextLink>]]} />
             {row.kind === 'payment' && !readOnly && (
               <div className="pt-4">
